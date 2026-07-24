@@ -1,4 +1,5 @@
 #pragma warning disable CS0626
+using MAI2.Util;
 using Manager;
 using MineSupport;
 
@@ -10,7 +11,9 @@ namespace Monitor
 
         public void Initialize(NoteData note)
         {
+            MineRuntime.PrepareRuntime(this);
             orig_Initialize(note);
+            MineRuntime.BindRuntime(this, note, MonitorId, NoteIndex);
             MineRuntime.ApplyVisual(this, MineRuntime.IsMine(this), ExObj);
         }
 
@@ -27,15 +30,108 @@ namespace Monitor
 
         protected void NoteCheck()
         {
-            var scope = MineRuntime.EnterNoteCheck(this);
+            if (!MineRuntime.IsMine(this))
+            {
+                orig_NoteCheck();
+                return;
+            }
+
+            var playerHead = __MineHasPlayerHeadInput();
+            var playerBody = __MineHasPlayerBodyInput();
+            if (playerHead || playerBody)
+                MineRuntime.MarkPlayerTriggered(this);
+
+            if (playerHead)
+            {
+                var playerScope = MineRuntime.EnterPlayerNoteCheck(this);
+                try
+                {
+                    orig_NoteCheck();
+                }
+                finally
+                {
+                    MineRuntime.Exit(playerScope);
+                }
+            }
+
+            if (!MineRuntime.IsMine(this) || IsEnd())
+                return;
+
+            var automaticScope = MineRuntime.EnterAutomaticNoteCheck(this);
             try
             {
                 orig_NoteCheck();
             }
             finally
             {
-                MineRuntime.Exit(scope);
+                MineRuntime.Exit(automaticScope);
             }
+        }
+
+        private bool __MineHasPlayerHeadInput()
+        {
+            return !HeadJudged
+                && IsNoteCheckTimeStart(Singleton<GamePlayManager>.Instance.GetGameScore(MonitorId).UserOption.GetJudgeTimingFrame())
+                && IsJudgeNote()
+                && !__MineIsUsedThisFrameArea()
+                && __MineIsHoldTriggerDown();
+        }
+
+        private bool __MineHasPlayerBodyInput()
+        {
+            return HeadJudged
+                && IsNoteCheckTimeHoldHeadIgnoreJudgeWait()
+                && IsNoteCheckTimeHoldTailIgnoreJudgeWait()
+                && !__MineIsUsedThisFrameArea()
+                && __MineIsHoldTriggerPush();
+        }
+
+        private bool __MineIsHoldTriggerDown()
+        {
+            if (TouchArea == TouchSensorType.B)
+                return InputManager.InGameTouchPanelArea_B_Down(MonitorId, (InputManager.ButtonSetting)ButtonId);
+            if (TouchArea == TouchSensorType.E)
+                return InputManager.InGameTouchPanelArea_E_Down(MonitorId, (InputManager.ButtonSetting)ButtonId);
+            if (TouchArea == TouchSensorType.A)
+                return InputManager.InGameTouchPanelAreaDown(MonitorId, (InputManager.ButtonSetting)ButtonId);
+            if (TouchArea == TouchSensorType.D)
+                return InputManager.InGameTouchPanelArea_D_Down(MonitorId, (InputManager.ButtonSetting)ButtonId);
+            if (TouchArea == TouchSensorType.C)
+                return InputManager.InGameTouchPanelArea_C_Down(MonitorId);
+
+            return false;
+        }
+
+        private bool __MineIsHoldTriggerPush()
+        {
+            if (TouchArea == TouchSensorType.B)
+                return InputManager.InGameTouchPanelArea_B_Push(MonitorId, (InputManager.ButtonSetting)ButtonId);
+            if (TouchArea == TouchSensorType.E)
+                return InputManager.InGameTouchPanelArea_E_Push(MonitorId, (InputManager.ButtonSetting)ButtonId);
+            if (TouchArea == TouchSensorType.A)
+                return InputManager.InGameTouchPanelAreaPush(MonitorId, (InputManager.ButtonSetting)ButtonId);
+            if (TouchArea == TouchSensorType.D)
+                return InputManager.InGameTouchPanelArea_D_Push(MonitorId, (InputManager.ButtonSetting)ButtonId);
+            if (TouchArea == TouchSensorType.C)
+                return InputManager.InGameTouchPanelArea_C_Push(MonitorId);
+
+            return false;
+        }
+
+        private bool __MineIsUsedThisFrameArea()
+        {
+            if (TouchArea == TouchSensorType.B)
+                return InputManager.IsUsedThisFrame(MonitorId, (InputManager.TouchPanelArea)(ButtonId + 8));
+            if (TouchArea == TouchSensorType.E)
+                return InputManager.IsUsedThisFrame(MonitorId, (InputManager.TouchPanelArea)(ButtonId + 26));
+            if (TouchArea == TouchSensorType.A)
+                return InputManager.IsUsedThisFrame(MonitorId, (InputManager.TouchPanelArea)ButtonId);
+            if (TouchArea == TouchSensorType.D)
+                return InputManager.IsUsedThisFrame(MonitorId, (InputManager.TouchPanelArea)(ButtonId + 18));
+            if (TouchArea == TouchSensorType.C)
+                return InputManager.IsUsedThisFrame(MonitorId, (InputManager.TouchPanelArea)(ButtonId + 16));
+
+            return false;
         }
 
         protected extern void orig_EndNote();

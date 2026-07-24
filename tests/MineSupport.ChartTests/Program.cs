@@ -46,7 +46,8 @@ internal static class Program
                 continue;
             }
             records.Add(record);
-            if (record.getType().getCategory() == Ma2Category.MA2_Note)
+            if (record.getType().getCategory() == Ma2Category.MA2_Note
+                && record._str.Exists(field => field != null && field.Contains("!m")))
                 expectedMineCount++;
         }
 
@@ -58,6 +59,16 @@ internal static class Program
         Require(hasMine, "generated chart did not contain Mine records");
         Require(map.Count == expectedMineCount,
             $"generated chart Mine count mismatch: expected {expectedMineCount}, actual {map.Count}");
+        for (var i = 0; i < records.Count; i++)
+        {
+            var record = records[i];
+            if (record.getType().getCategory() == Ma2Category.MA2_Note
+                && record._str.Exists(field => field != null && field.Contains("!m")))
+            {
+                Require(map.ContainsKey(record),
+                    $"Mine record was not mapped: type={record.getType().getEnumName()}, bar={record.getBar()}, grid={record.getGrid()}, pos={record.getPos()}");
+            }
+        }
     }
 
     private static void TestValidRecords()

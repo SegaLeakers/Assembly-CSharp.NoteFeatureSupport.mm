@@ -1,8 +1,8 @@
 # Mine 机制实施与验证记录
 
-最后更新：2026-07-24 03:48:44 +08:00
+最后更新：2026-07-24 23:57:07 +08:00
 
-状态：设计 Q001-Q026 已冻结，Q012/Q013 的游戏端读取严格度已按用户后续要求修订；代码、资源、自动化测试、四 patch 离线合并/IL 校验和目标部署已完成。按用户要求，助手不得自行启动游戏，因此实机矩阵与帧耗时对照尚未执行，不能把本记录标记为完整验收。
+状态：原设计 Q001-Q026 中的数据、视觉与兼容结论继续有效；Mine 运行时判定已按 `Mine_AutoPlay_Behavior_Contract.md` 的用户后续决定修订。代码、资源、自动化测试、四 patch 离线合并/IL 校验和目标部署均已完成。按用户要求，助手不得自行启动游戏，因此实机矩阵与帧耗时对照尚未执行，不能把本记录标记为完整验收。
 
 ## 目标与部署
 
@@ -11,11 +11,11 @@
 - Patch：`F:\SDEZ_165\Package\BepInEx\monomod\Assembly-CSharp.MineSupport.mm.dll`
 - 视觉资源：以 `MineSupport.MineVisuals` 嵌入 `Assembly-CSharp.MineSupport.mm.dll`，MonoMod 合并后由 `Assembly-CSharp` 从内存加载；源产物为 `dist\MineSupport\minevisuals`
 - 实际 patch 顺序：AssetsPatch、DpPatches、MineSupport、SoflanSupport
-- 部署前旧 Mine DLL/PDB 已保存为 `.predeploy-20260724_015129` 后缀；线程上下文清理修订前的 DLL 另存为 `.pre-context-reset-20260724_020500`，视觉/生命周期最终版前另存为 `.pre-final-20260724_022107`。混合修饰读取改动前的 Mine 与 Soflan DLL/PDB 均另存为 `.pre-mixed-modifiers-20260724_031602`；内置资源版前的 Mine DLL/PDB 使用 `.pre-embedded-20260724_034824`，原外置资源目录保存为 `MineSupport.pre-embedded-20260724_034824`。这些后缀都不会被 MonoMod.Loader 当成 patch 加载。
+- 部署前旧 Mine DLL/PDB 已保存为 `.predeploy-20260724_015129` 后缀；线程上下文清理修订前的 DLL 另存为 `.pre-context-reset-20260724_020500`，视觉/生命周期最终版前另存为 `.pre-final-20260724_022107`。混合修饰读取改动前的 Mine 与 Soflan DLL/PDB 均另存为 `.pre-mixed-modifiers-20260724_031602`；内置资源版前的 Mine DLL/PDB 使用 `.pre-embedded-20260724_034824`，原外置资源目录保存为 `MineSupport.pre-embedded-20260724_034824`。AutoPlay 行为修订前的活动 DLL/PDB 保存于 `backup-MineSupport-autoplay-20260724-233307`，最终 Break Slide MISS 反馈修订前的候选版保存于 `backup-MineSupport-autoplay-prefinal-20260724-233646`。这些备份都不位于活动 monomod 根目录，不会被 MonoMod.Loader 当成 patch 加载。
 
 Release DLL SHA-256：
 
-`5EBFDD3131B19B10BA9DA4DE1AC8C7AC6299A4A1D6D44D41DAB6CA6959D77F94`
+`3E61DF62EB77137CAB35E6266661982127CA312A27D1D43670C7B44C9DDEDE79`
 
 SoflanSupport Release DLL SHA-256：
 
@@ -38,7 +38,10 @@ MineVisuals SHA-256：
 ### 判定与计分
 
 - Mine 沿用基础物件原生判定窗口，不新增碰撞状态机。
-- 原始 `TooFast`/`TooLate` 映射为最终 `Critical`；其他原始结果映射为最终 `TooLate`。
+- 所有 Mine 每帧先走零时间增量的玩家通道，再走一次自身原生 AutoPlay 通道；同帧玩家有效输入优先。
+- 自动通道完成映射为 `Critical`；玩家完成映射为 `TooLate`。实时来源无法确定、强制超时和正常收尾未解决时按 `TooLate` 失败关闭。
+- Hold/TouchHold 只要出现过一次原生窗口内的有效玩家交互，就永久锁定玩家来源；物件仍由自动通道推进到尾部后结算。
+- Slide/ConnectSlide 由整条逻辑轨迹最后必需区域的来源决定；Fan/Wifi 由三路最后完成的必需区域来源决定。
 - 最终结果继续进入基础 Tap/Hold/Slide/Break/Touch 的分值、Combo、Life、FC/AP、Ghost 和上传结构。
 - 只转换 Live、强制超时和正常收尾上下文；Ghost、目标成绩生成和无上下文 `SetResult` 直通，避免二次反转。
 - Track Skip 仍由原版在转换后强制为 `TooLate`，且不批量播放反馈。
@@ -46,10 +49,11 @@ MineVisuals SHA-256：
 
 ### AutoPlay 与反馈
 
-- Mine 的 `NoteCheck` 期间只让 `GameManager.IsAutoPlay()` 返回 `false`，不修改全局 `GameManager.AutoPlay`。
-- 实体按键、触摸和经输入层注入的 DJAuto 仍会进入原生判定并可触雷。
+- 玩家通道让 `GameManager.IsAutoPlay()` 返回 `false`，自动通道返回 `true`；两者都不修改全局 `GameManager.AutoPlay`。
+- Mine 自动通道直接返回原生 `Critical`，不调用会设置 `SpecialAP` 的 `GameManager.AutoJudge` 原方法；普通物件和全局 AutoPlay 保持原逻辑。
+- 实体按键、触摸和经输入层注入的 DJAuto 都按玩家输入处理；有效输入继续由原生逻辑消费，内部自动通道不消费输入。
 - 原始 Critical/Perfect/Great/Good、Fast/Late、Break/EX、Touch、Hold Loop 和 Slide 命中反馈均被抑制。
-- 只有实时输入导致的最终 `TooLate` 才播放一次原生 MISS 视觉和 `SE_GAME_TOUCH_HOLD_MISS`；未触碰成功、Ghost、Track Skip 和成绩生成静默。
+- 自动 Critical 静默；玩家导致的最终 `TooLate` 在物件最终收尾时只播放一次原生 MISS 视觉和声音。Ghost、Track Skip、成绩生成和非实时清理静默。
 - JudgeGrade/SlideJudge 继续使用各 monitor 已配置的原生显示选项；音量按最终基础计分类别读取玩家设置。
 
 ### Slide、Each 与 Touch Group
@@ -57,6 +61,7 @@ MineVisuals SHA-256：
 - Star 头和 Slide 本体按各自 MA2 记录独立标记、独立结果。
 - `*` 同头多分支互相独立。
 - ConnectSlide 的全部嵌套内部段必须与所属本体共享 Mine 状态；整条连接链仍只使用原生本体结果槽。
+- Slide 逻辑/视觉进度取玩家与自动推进的单调最大值，箭头不会回退或重新出现。
 - 孤立 Mine ConnectSlide 或连接链混合状态会拒绝谱面。
 - `calcEach` 前临时移除 Mine，调用原版重新构建剩余普通节点的 Each/Touch Group，再按原索引放回 Mine；Mine 自身的 Each/Touch 链字段清空。
 - Mine 尾字段在进入原版和 Soflan hook 前只临时移除精确 `!m`，返回后完整恢复；SoflanSupport 从剩余混合字段中用正则提取 `#groupFspeed`，速度、出现时间和判定窗口保持正交。
@@ -82,9 +87,10 @@ MineVisuals SHA-256：
 - `MineTailParser.cs`：大小写敏感的 `Contains("!m")` 判定与非 Mine 修饰保留。
 - `MineChartLoader.cs`：谱面预检、错误元数据与连接 Slide 一致性。
 - `Manager.NotesReader.Mine.mm.cs`：尾字段净化、Soflan 兼容、Each/Touch 重建与资源门禁。
-- `MinePolicyCore.cs`、`MineRuntime.cs`：结果来源、每玩家绑定、AutoPlay、反馈调度与生命周期。
+- `MinePolicyCore.cs`、`MineRuntime.cs`：完成来源、Hold 玩家触发锁、每玩家绑定、双通道 AutoPlay、反馈调度与生命周期。
 - `Manager.GameScoreList.Mine.mm.cs`：统一正式结果转换边界。
-- `Manager.GameManager.Mine.mm.cs`：上下文感知的 AutoPlay 查询。
+- `Manager.GameManager.Mine.mm.cs`：上下文感知的 AutoPlay/AutoJudge 与玩家通道零时间增量。
+- `MonoModRules.cs`：在真实 Mine→Soflan 顺序下重连同名 NoteCheck/EndNote 包装。
 - `Manager.GamePlayManager.Mine.mm.cs`：新局/重试瞬态清理。
 - `MineVisual.cs`：嵌入 AssetBundle 读取、内存加载、版本验证、视觉缓存与对象池恢复。
 - `Monitor.*.Mine.mm.cs`：各物件族判定、反馈和视觉接入。
@@ -94,7 +100,7 @@ MineVisuals SHA-256：
 
 以下验证均在 2026-07-24 重新执行：
 
-- CoreTests：PASS。覆盖 Contains 判定、混合 `!m`/`!y`/Soflan 排列、重复 Mine、大小写、Live/Forced/Natural 与 Ghost/Generated 来源策略和结果二值反转。
+- CoreTests：PASS。覆盖 Contains 判定、混合 `!m`/`!y`/Soflan 排列、重复 Mine、大小写，以及自动/玩家/Hold 锁定/失败关闭/Ghost/Generated 的来源策略。
 - ChartTests：PASS。覆盖字段位置、错误原因、三段嵌套连接 Slide 的全链一致性，并验证生成的 661 Note 全 Mine 谱。
 - SoflanMarkerTests：PASS。覆盖 `#1!m!y`、`!y!m#1`、FixedSoflan、无 marker、重复 marker、非法 group 和非法 fixed speed。
 - SoflanLogTests（Release）：PASS。实际写出带 `[ERROR]` 的 UTF-8 无 BOM `dpSoflanSupport.log`。
@@ -104,8 +110,8 @@ MineVisuals SHA-256：
 - Debug 构建：PASS，0 warning，0 error。
 - Release 构建：PASS，0 warning，0 error。
 - 四 patch 离线合并：PASS。使用目标 BepInEx MonoMod，按真实顺序合并 Assets/Dp/Mine/Soflan。
-- IL 校验：PASS。确认 Mine `String.Contains/Replace`、Soflan `Regex.Matches`、Mine 净化期间的 NotesReader/Soflan hook、`GetManifestResourceStream`/`AssetBundle.LoadFromMemory` 且无 `LoadFromFile`、上下文 AutoPlay、SetResult/FinishPlay、生命周期清理、资源缓存、EX 覆盖恢复、Slide Break 闪烁抑制与热点 NoteCheck 无 Action/Func 分配。
-- 合并输出：`D:\temp\MineSupport.Validation\Assembly-CSharp.dll`，SHA-256 `E9E3B1FE812555928E52728DC1293D7EA3B6A02AD7B6E5EEF050BC8492A6B898`。
+- IL 校验：PASS。确认 Mine `String.Contains/Replace`、Soflan `Regex.Matches`、Mine 净化期间的 NotesReader/Soflan hook、内嵌资源、玩家/自动双通道、局部 AutoJudge 不写 SpecialAP、SetResult/FinishPlay、Hold 玩家触发锁、Slide 最终区域来源与单调进度、Mine→Soflan helper 重连、生命周期清理、视觉恢复及热点 NoteCheck 无 Action/Func 分配。
+- 本次部署后合并输出：`D:\sdez165_mine_support\artifacts\validation\Assembly-CSharp_all_patched_audio_deployed.dll`，SHA-256 `DF572AF5373C3B08E0AB5D7CA2C926A54FF58E4228082DCEB2FBA6F2E9409B34`。
 - 合并输出仍保留一个 Cecil 未清理的、未使用的 `MonoMod` AssemblyRef；没有 Mine 类型或方法引用 MonoMod。目标 BepInEx core 本身也提供对应程序集，验证器对此只记录说明，不虚报为“完全无引用”。
 
 全量测试谱由 `tools/MineSupport.ChartGenerator` 使用目标 `MA2Record` 生成：
@@ -114,13 +120,39 @@ MineVisuals SHA-256：
 - Note 数：661
 - 类型数：19，包含 `BRHLD`、Break/EX、Touch/TouchHold、Star、Wifi 与 `CNS*` ConnectSlide。
 
+## 2026-07-24 实机问题 1 修正
+
+- 用户实机在进入 `music005001` 的 `GameProcess` 时，由游戏错误处理器捕获 `NullReferenceException`；顶层帧为 `Manager.NotesReader.loadMa2Main`，IL 偏移 `0x00000`。Windows 事件日志没有 `Sinmai.exe` 的原生 APPCRASH。
+- 根因是 `mineTailMap` 原先使用实例字段初始化器。目标 MonoMod `20.5.21.5` 会复制新增字段定义，但不会把初始化器 IL 注入 `NotesReader` 的既有构造函数；合并结果在空字段上直接调用 `Dictionary.Clear()`。
+- `mineTailMap` 已改为通过 `__MineGetTailMap()` 惰性创建并写回；`loadMa2Main` 和 `loadNote` 均先取得非空字典再使用。离线 IL 已确认入口顺序为 `call __MineGetTailMap`、保存局部变量、再 `callvirt Dictionary.Clear`。
+- 当前旧 MonoMod 不会串联 Mine 与 Soflan 对 `NoteData.clear` 的两个包装。为避免加载顺序覆盖，Mine 三个元数据字段改由每次成功创建 Note 后的 `__MineApplyTailInfo` 完整覆盖；普通 Note 明确写入 `false/0/空字符串`，Mine Note 写入本次记录数据。
+- OfflineValidator 已增加惰性初始化、禁止包装方法直接读取空字段，以及每次加载完整覆盖 Mine 元数据的合并后 IL 断言。
+- Debug/Release 构建均为 0 warning、0 error；CoreTests、ChartTests、LogTests 均 PASS。使用当前 BepInEx 自带 MonoMod，按真实 `Assets/Dp/Mine/Soflan` 顺序的部署后离线合并 PASS。
+- 部署 DLL SHA-256：`20C8CB3A9A09A24092A1CB786377AD92BE794432355CD22C0196375FCF2DDF30`；部署后合并输出 SHA-256：`D3B2250E2757BDB8B1135E64E9FFB46876563CCCC5F162BECE42C72E36D1741C`。
+- 旧 Mine DLL/PDB 与崩溃运行产生的 DumpedAssemblies 已保存到 `F:\SDEZ_165\Package\BepInEx\backups\backup-MineSupport-problem1-20260724-131725`。活动 `DumpedAssemblies\sinmai` 中的旧 `Assembly-CSharp.dll` 和 `UnityEngine.CoreModule.dll` 已移出，确保用户下次启动时重新合并。
+- 按用户要求，助手没有启动游戏；问题 1 仍需用户实机进入任意谱面，确认不再出现 `loadMa2Main [0x00000]` 后才能标记为实机通过。
+
+## 2026-07-24 Mine AutoPlay 行为修订
+
+- 所有 Mine 物件改为玩家通道优先、原生 AutoPlay 通道随后执行；玩家通道的游戏时间增量为零，自动通道每帧只推进一次真实时间。
+- Tap/Star/Break/Touch 由首次有效玩家输入或原生自动时点决定来源；Hold/BreakHold/TouchHold 的任何有效玩家交互都会锁定最终 MISS，但自动通道继续推进到尾部。
+- SlideRoot 以最后必需区域完成来源结算并保持 `_hitIndex` 单调最大；Fan/Wifi 在三路最后必需区域完成时锁定玩家来源，自动完成仍按原生时间路径。
+- Mine 局部 `AutoJudge` 直接返回 Critical，不写 `SpecialAP`；全局 AutoPlay 与普通物件行为不变。
+- 目标 MonoMod 20.5.21.5 在 Mine 后加载 Soflan 时会覆盖部分同名包装。本次增加 PostProcessor，把 NoteBase、Break、Hold/BreakHold 及 Soflan Hold 专用 Execute 的最终调用链重连到唯一 Mine helper；验证器对该链路做硬断言。
+- 自动 Critical 静默；玩家 MISS 在最终收尾只发一次反馈。Break/EXBreak Slide 的 MISS Judge 继续带原生 Break 标志。
+- 音效边界增加硬约束：Tap/Break/Hold/Touch/TouchHold/Slide/Fan 的原生命中、头、Loop 和轨迹音效均由 Mine gate 拦截；`PlayMissSound` 只能从具有玩家来源证据的实时 MISS 路径进入。
+- Debug/Release 构建均为 0 warning、0 error；CoreTests、ChartTests、LogTests 和真实 Assets/Dp/Mine/Soflan 顺序 OfflineValidator 均 PASS。
+- 活动 Mine DLL SHA-256：`3E61DF62EB77137CAB35E6266661982127CA312A27D1D43670C7B44C9DDEDE79`；PDB SHA-256：`D9AF4C4EB7E0B56ED0AF0244F2DC092368D60A3C6BA1C2663D7405301FA24C3F`。
+- 行为修订前版本备份：`F:\SDEZ_165\Package\BepInEx\backups\backup-MineSupport-autoplay-20260724-233307`；音效策略收紧前版本备份：`F:\SDEZ_165\Package\BepInEx\backups\backup-MineSupport-pre-audio-policy-20260724-235639`；部署后四 patch 合并验证输出 SHA-256：`DF572AF5373C3B08E0AB5D7CA2C926A54FF58E4228082DCEB2FBA6F2E9409B34`。
+- 按用户要求没有启动游戏；全物件、同帧竞争、Hold 中途交互、Slide/Fan 最后区域和反馈仍需用户实机验收。
+
 ## 未执行的实机验收
 
 用户明确要求助手不得自行启动游戏。`mai2.ini` 已恢复为测试前文件，当前值与备份的 SHA-256 均为 `D58119AFFAC1527F39F321EE38CE14E0268BBA632646FABD1DB8E7F138718F58`，且没有 `Sinmai`、`amdaemon` 或 `inject` 进程。因此以下项目保留为用户执行项：
 
 - 普通谱面零回归与全物件 Mine 灰阶/纹理显示。
-- AutoPlay 避雷、实体输入/DJAuto 触雷及单次 MISS 视觉/声音。
-- Slide 头/本体、同头分支和连接链实机表现。
+- Mine 自动 Critical、实体输入/DJAuto 玩家 MISS、Hold 任意有效交互锁定 MISS，以及单次 MISS 视觉/声音。
+- Slide 头/本体、同头分支、连接链和 Fan/Wifi 最后区域来源及进度不回退。
 - Track Skip、Ghost、Quick Retry、正常收尾。
 - 1P/2P 独立结果和用户显示/音量设置。
 - 多皮肤与对象池反复复用后的材质、颜色、alpha、enabled 恢复。

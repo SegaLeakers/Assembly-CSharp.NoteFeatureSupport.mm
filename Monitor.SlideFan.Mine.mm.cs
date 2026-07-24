@@ -1,4 +1,5 @@
-#pragma warning disable CS0626
+#pragma warning disable CS0626, CS0649
+using System.Collections.Generic;
 using Manager;
 using MineSupport;
 
@@ -6,6 +7,10 @@ namespace Monitor
 {
     public class patch_SlideFan : SlideFan
     {
+        private readonly List<SlideManager.HitArea>[] _hitAreaList;
+
+        private readonly int[] _hitIndex;
+
         public extern void orig_Initialize(NoteData note);
 
         public void Initialize(NoteData note)
@@ -20,14 +25,49 @@ namespace Monitor
 
         protected void NoteCheck()
         {
-            var scope = MineRuntime.EnterNoteCheck(this);
-            try
+            if (!MineRuntime.IsMine(this))
             {
                 orig_NoteCheck();
             }
-            finally
+            else
             {
-                MineRuntime.Exit(scope);
+                if (!MineRuntime.HasCompletionSource(this))
+                {
+                    var beforeComplete = __MineIsRequiredRegionComplete();
+                    var before = GetJudgeResult();
+                    var playerScope = MineRuntime.EnterPlayerNoteCheck(this);
+                    try
+                    {
+                        orig_NoteCheck();
+                    }
+                    finally
+                    {
+                        MineRuntime.Exit(playerScope);
+                    }
+
+                    MineRuntime.ObserveRequiredCompletion(
+                        this,
+                        beforeComplete,
+                        __MineIsRequiredRegionComplete(),
+                        MineCompletionSource.Player);
+                    MineRuntime.ObserveCompletion(this, before, GetJudgeResult(), MineCompletionSource.Player);
+                }
+
+                if (MineRuntime.IsMine(this) && !IsEnd())
+                {
+                    var automaticBefore = GetJudgeResult();
+                    var automaticScope = MineRuntime.EnterAutomaticNoteCheck(this);
+                    try
+                    {
+                        orig_NoteCheck();
+                    }
+                    finally
+                    {
+                        MineRuntime.Exit(automaticScope);
+                    }
+
+                    MineRuntime.ObserveCompletion(this, automaticBefore, GetJudgeResult(), MineCompletionSource.Automatic);
+                }
             }
 
             if (IsEnd())
@@ -39,7 +79,10 @@ namespace Monitor
                         var feedbackScope = MineRuntime.EnterVisibleMineFeedback();
                         try
                         {
-                            JudgeObj.Initialize(NoteJudge.ETiming.TooLate, JudgeTimingDiffMsec, false);
+                            JudgeObj.Initialize(
+                                NoteJudge.ETiming.TooLate,
+                                JudgeTimingDiffMsec,
+                                NotesType.isBreak() || NotesType.isExBreak());
                         }
                         finally
                         {
@@ -52,6 +95,17 @@ namespace Monitor
                     MineRuntime.ReleaseRuntime(this);
                 }
             }
+        }
+
+        private bool __MineIsRequiredRegionComplete()
+        {
+            for (var lane = 0; lane < 3; lane++)
+            {
+                if (_hitIndex[lane] < _hitAreaList[lane].Count)
+                    return false;
+            }
+
+            return true;
         }
     }
 }

@@ -441,9 +441,9 @@
       <h1>Mine 机制设计访谈记录</h1>
       <p class="subtitle">用于收敛游戏内 Mine 物件的产品语义、数据契约、判定、计分、表现和兼容边界。代码可以回答的事实直接记录；只有必须由产品意图决定的分支才进入访谈。</p>
       <dl class="meta">
-        <div><dt>状态</dt><dd>设计已冻结；读取兼容性与内置视觉资源版已实现并部署，实机待用户验收</dd></div>
-        <div><dt>当前问题</dt><dd>产品访谈已完成 / Q001-Q026；剩余为用户实机矩阵</dd></div>
-        <div><dt>最后更新</dt><dd><time datetime="2026-07-24T03:48:44+08:00">2026-07-24 03:48:44 +08:00</time></dd></div>
+        <div><dt>状态</dt><dd>历史设计记录；后续 AutoPlay 行为契约已实现并部署，实机待用户验收</dd></div>
+        <div><dt>当前问题</dt><dd>数据/视觉 Q001-Q026 保留；运行时以 Mine_AutoPlay_Behavior_Contract.md 为准</dd></div>
+        <div><dt>最后更新</dt><dd><time datetime="2026-07-24T23:57:07+08:00">2026-07-24 23:57:07 +08:00</time></dd></div>
         <div><dt>记录位置</dt><dd><code>docs/Mine_Design_Interview.html</code></dd></div>
       </dl>
     </div>
@@ -452,6 +452,7 @@
   <div class="layout">
     <nav aria-label="文档目录">
       <strong>内容索引</strong>
+      <a href="#runtime-revision">后续运行时修订</a>
       <a href="#scope">范围与现状</a>
       <a href="#facts">代码事实</a>
       <a href="#question-001">已决问题 Q001</a>
@@ -487,6 +488,12 @@
     </nav>
 
     <main>
+      <section id="runtime-revision">
+        <div class="callout warning">
+          <p><strong>后续决定优先。</strong> 本页保留最初 Q001-Q026 的历史访谈过程，但其中“普通 Miss 反转为 Critical、其他结果反转为 Miss”和“Mine 关闭 AutoPlay”的运行时结论已经失效。当前实现以 <code>docs/Mine_AutoPlay_Behavior_Contract.md</code> 为准：所有 Mine 走原生 AutoPlay 时点；内部自动完成得到 Critical，玩家完成得到 MISS；Hold 任意有效玩家交互锁定 MISS；Slide 由最后必需区域来源决定。</p>
+        </div>
+      </section>
+
       <section id="scope">
         <div class="status-row">
           <span class="status known">Q001-Q026 已全部确认</span>

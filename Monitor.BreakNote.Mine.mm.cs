@@ -10,9 +10,17 @@ namespace Monitor
 
         public void Initialize(NoteData note)
         {
+            var isConcreteNote = GetType() == typeof(BreakNote);
+            if (isConcreteNote)
+                MineRuntime.PrepareRuntime(this);
+
             orig_Initialize(note);
-            if (GetType() == typeof(BreakNote))
+
+            if (isConcreteNote)
+            {
+                MineRuntime.BindRuntime(this, note, MonitorId, NoteIndex);
                 MineRuntime.ApplyVisual(this, MineRuntime.IsMine(this), ExObj);
+            }
         }
 
         public extern void orig_Execute();
@@ -28,15 +36,48 @@ namespace Monitor
 
         protected void NoteCheck()
         {
-            var scope = MineRuntime.EnterNoteCheck(this);
+            __MineNoteCheck();
+        }
+
+        protected void __MineNoteCheck()
+        {
+            if (!MineRuntime.IsMine(this))
+            {
+                orig_NoteCheck();
+                return;
+            }
+
+            if (!MineRuntime.HasCompletionSource(this))
+            {
+                var before = GetJudgeResult();
+                var playerScope = MineRuntime.EnterPlayerNoteCheck(this);
+                try
+                {
+                    orig_NoteCheck();
+                }
+                finally
+                {
+                    MineRuntime.Exit(playerScope);
+                }
+
+                MineRuntime.ObserveCompletion(this, before, GetJudgeResult(), MineCompletionSource.Player);
+            }
+
+            if (!MineRuntime.IsMine(this) || IsEnd())
+                return;
+
+            var automaticBefore = GetJudgeResult();
+            var automaticScope = MineRuntime.EnterAutomaticNoteCheck(this);
             try
             {
                 orig_NoteCheck();
             }
             finally
             {
-                MineRuntime.Exit(scope);
+                MineRuntime.Exit(automaticScope);
             }
+
+            MineRuntime.ObserveCompletion(this, automaticBefore, GetJudgeResult(), MineCompletionSource.Automatic);
         }
 
         protected extern float orig_GetNoteYPosition();

@@ -10,7 +10,9 @@ namespace Monitor
 
         public void Initialize(NoteData note)
         {
+            MineRuntime.PrepareRuntime(this);
             orig_Initialize(note);
+            MineRuntime.BindRuntime(this, note, MonitorId, NoteIndex);
             MineRuntime.ApplyVisual(this, MineRuntime.IsMine(this), ExObj);
         }
 

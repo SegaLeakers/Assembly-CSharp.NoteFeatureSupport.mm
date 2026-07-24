@@ -6,6 +6,25 @@ namespace Monitor
 {
     public abstract class patch_NoteBase : NoteBase
     {
+        public new int MonitorId
+        {
+            get => MonitorIndex;
+            set
+            {
+                MonitorIndex = value;
+                MineRuntime.PrepareRuntime(this);
+            }
+        }
+
+        public extern void orig_SetJudgeObject(JudgeGrade judgeGrade, TouchEffect judgeEffect);
+
+        public void SetJudgeObject(JudgeGrade judgeGrade, TouchEffect judgeEffect)
+        {
+            orig_SetJudgeObject(judgeGrade, judgeEffect);
+            MineRuntime.BindRuntimeFromIndex(this, MonitorId, NoteIndex);
+            MineRuntime.ApplyVisual(this, MineRuntime.IsMine(this), ExObj);
+        }
+
         public extern void orig_Initialize(NoteData note);
 
         public void Initialize(NoteData note)
@@ -19,20 +38,58 @@ namespace Monitor
 
         protected void NoteCheck()
         {
-            var scope = MineRuntime.EnterNoteCheck(this);
+            __MineNoteCheck();
+        }
+
+        protected void __MineNoteCheck()
+        {
+            if (!MineRuntime.IsMine(this))
+            {
+                orig_NoteCheck();
+                return;
+            }
+
+            if (!MineRuntime.HasCompletionSource(this))
+            {
+                var before = GetJudgeResult();
+                var playerScope = MineRuntime.EnterPlayerNoteCheck(this);
+                try
+                {
+                    orig_NoteCheck();
+                }
+                finally
+                {
+                    MineRuntime.Exit(playerScope);
+                }
+
+                MineRuntime.ObserveCompletion(this, before, GetJudgeResult(), MineCompletionSource.Player);
+            }
+
+            if (!MineRuntime.IsMine(this) || IsEnd())
+                return;
+
+            var automaticBefore = GetJudgeResult();
+            var automaticScope = MineRuntime.EnterAutomaticNoteCheck(this);
             try
             {
                 orig_NoteCheck();
             }
             finally
             {
-                MineRuntime.Exit(scope);
+                MineRuntime.Exit(automaticScope);
             }
+
+            MineRuntime.ObserveCompletion(this, automaticBefore, GetJudgeResult(), MineCompletionSource.Automatic);
         }
 
         protected extern void orig_EndNote();
 
         protected void EndNote()
+        {
+            __MineEndNote();
+        }
+
+        protected void __MineEndNote()
         {
             var scope = MineRuntime.EnterFeedback(this);
             try

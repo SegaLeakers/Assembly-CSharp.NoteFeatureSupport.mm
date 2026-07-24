@@ -45,5 +45,13 @@
       <HintPath>F:\SDEZ_165\Package\BepInEx\core\MonoMod.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="MonoMod.Utils">
+      <HintPath>F:\SDEZ_165\Package\BepInEx\core\MonoMod.Utils.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Mono.Cecil">
+      <HintPath>F:\SDEZ_165\Package\BepInEx\core\Mono.Cecil.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 </Project>

@@ -10,9 +10,17 @@ namespace Monitor
 
         public void Initialize(NoteData note)
         {
+            var isConcreteNote = GetType() == typeof(TouchNoteC);
+            if (isConcreteNote)
+                MineRuntime.PrepareRuntime(this);
+
             orig_Initialize(note);
-            if (GetType() == typeof(TouchNoteC))
+
+            if (isConcreteNote)
+            {
+                MineRuntime.BindRuntime(this, note, MonitorId, NoteIndex);
                 MineRuntime.ApplyVisual(this, MineRuntime.IsMine(this), ExObj);
+            }
         }
     }
 }

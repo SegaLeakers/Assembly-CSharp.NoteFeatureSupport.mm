@@ -10,5 +10,6 @@
   <ItemGroup>
     <Compile Include="..\..\MineTailParser.cs" Link="MineTailParser.cs" />
     <Compile Include="..\..\MinePolicyCore.cs" Link="MinePolicyCore.cs" />
+    <Compile Include="..\..\ObjectPoolCapacityCommands.cs" Link="ObjectPoolCapacityCommands.cs" />
   </ItemGroup>
 </Project>

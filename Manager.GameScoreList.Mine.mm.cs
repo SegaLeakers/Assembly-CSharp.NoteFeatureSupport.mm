@@ -17,6 +17,9 @@ namespace Manager
         {
             MineRuntime.ResetScore(this);
             orig_Initialize(monitorIndex, isParty);
+            ObjectPoolCapacityRuntime.LoadChart(
+                monitorIndex,
+                NotesManager.Instance(monitorIndex).getReader().GetHeader()._notesName);
             MineRuntime.RegisterScore(this, monitorIndex);
         }
 
@@ -26,6 +29,7 @@ namespace Manager
         {
             MineRuntime.ResetScore(this);
             orig_InitializeHideScore(monitorIndex, isParty);
+            ObjectPoolCapacityRuntime.ClearMonitor(monitorIndex);
         }
 
         public extern void orig_SetResult(int index, NoteScore.EScoreType kind, NoteJudge.ETiming timing);

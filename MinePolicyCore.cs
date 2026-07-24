@@ -10,6 +10,13 @@ namespace MineSupport
         Generated
     }
 
+    internal enum MineCompletionSource
+    {
+        None,
+        Automatic,
+        Player
+    }
+
     internal static class MinePolicyCore
     {
         internal static bool ShouldConvert(bool isMine, MineResultSource source, bool targetMatches)
@@ -22,9 +29,40 @@ namespace MineSupport
                 || source == MineResultSource.NaturalFinish;
         }
 
-        internal static int ConvertTiming(int timing, int tooFast, int tooLate, int critical)
+        internal static int ResolveTiming(
+            MineResultSource resultSource,
+            MineCompletionSource completionSource,
+            bool playerTriggered,
+            int timing,
+            int tooLate,
+            int critical)
         {
-            return timing == tooFast || timing == tooLate ? critical : tooLate;
+            if (resultSource == MineResultSource.Live)
+            {
+                return !playerTriggered && completionSource == MineCompletionSource.Automatic
+                    ? critical
+                    : tooLate;
+            }
+
+            if (resultSource == MineResultSource.ForcedTimeout
+                || resultSource == MineResultSource.NaturalFinish)
+            {
+                return tooLate;
+            }
+
+            return timing;
+        }
+
+        internal static bool ShouldEmitLiveMiss(
+            MineResultSource resultSource,
+            MineCompletionSource completionSource,
+            bool playerTriggered,
+            int timing,
+            int tooLate)
+        {
+            return resultSource == MineResultSource.Live
+                && timing == tooLate
+                && (playerTriggered || completionSource == MineCompletionSource.Player);
         }
     }
 }

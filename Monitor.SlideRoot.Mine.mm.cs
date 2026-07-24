@@ -1,4 +1,5 @@
-#pragma warning disable CS0626
+#pragma warning disable CS0626, CS0649
+using System.Collections.Generic;
 using Manager;
 using MineSupport;
 
@@ -6,6 +7,10 @@ namespace Monitor
 {
     public class patch_SlideRoot : SlideRoot
     {
+        private List<SlideManager.HitArea> _hitAreaList;
+
+        private int _hitIndex;
+
         public extern void orig_Initialize(NoteData note);
 
         public void Initialize(NoteData note)
@@ -30,14 +35,55 @@ namespace Monitor
 
         protected void NoteCheck()
         {
-            var scope = MineRuntime.EnterNoteCheck(this);
-            try
+            if (!MineRuntime.IsMine(this))
             {
                 orig_NoteCheck();
             }
-            finally
+            else
             {
-                MineRuntime.Exit(scope);
+                if (!MineRuntime.HasCompletionSource(this))
+                {
+                    var beforeComplete = _hitIndex >= _hitAreaList.Count;
+                    var playerScope = MineRuntime.EnterPlayerNoteCheck(this);
+                    try
+                    {
+                        orig_NoteCheck();
+                    }
+                    finally
+                    {
+                        MineRuntime.Exit(playerScope);
+                    }
+
+                    MineRuntime.ObserveRequiredCompletion(
+                        this,
+                        beforeComplete,
+                        _hitIndex >= _hitAreaList.Count,
+                        MineCompletionSource.Player);
+                }
+
+                if (MineRuntime.IsMine(this) && !IsEnd())
+                {
+                    var playerProgress = _hitIndex;
+                    var automaticBeforeComplete = _hitIndex >= _hitAreaList.Count;
+                    var automaticScope = MineRuntime.EnterAutomaticNoteCheck(this);
+                    try
+                    {
+                        orig_NoteCheck();
+                    }
+                    finally
+                    {
+                        MineRuntime.Exit(automaticScope);
+                    }
+
+                    if (!IsEnd() && _hitIndex < playerProgress)
+                        _hitIndex = playerProgress;
+
+                    MineRuntime.ObserveRequiredCompletion(
+                        this,
+                        automaticBeforeComplete,
+                        _hitIndex >= _hitAreaList.Count,
+                        MineCompletionSource.Automatic);
+                }
             }
 
             if (IsEnd())
@@ -49,7 +95,10 @@ namespace Monitor
                         var feedbackScope = MineRuntime.EnterVisibleMineFeedback();
                         try
                         {
-                            JudgeObj.Initialize(NoteJudge.ETiming.TooLate, JudgeTimingDiffMsec, false);
+                            JudgeObj.Initialize(
+                                NoteJudge.ETiming.TooLate,
+                                JudgeTimingDiffMsec,
+                                NotesType.isBreak() || NotesType.isExBreak());
                         }
                         finally
                         {

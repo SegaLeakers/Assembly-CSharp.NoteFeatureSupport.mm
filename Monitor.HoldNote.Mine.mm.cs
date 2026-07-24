@@ -1,4 +1,5 @@
 #pragma warning disable CS0626
+using MAI2.Util;
 using Manager;
 using MineSupport;
 
@@ -10,7 +11,9 @@ namespace Monitor
 
         public void Initialize(NoteData note)
         {
+            MineRuntime.PrepareRuntime(this);
             orig_Initialize(note);
+            MineRuntime.BindRuntime(this, note, MonitorId, NoteIndex);
             MineRuntime.ApplyVisual(this, MineRuntime.IsMine(this), ExObj);
         }
 
@@ -27,15 +30,83 @@ namespace Monitor
 
         protected void NoteCheck()
         {
-            var scope = MineRuntime.EnterNoteCheck(this);
+            __MineNoteCheck();
+        }
+
+        protected void __MineNoteCheck()
+        {
             try
             {
-                orig_NoteCheck();
+                if (!MineRuntime.IsMine(this))
+                {
+                    orig_NoteCheck();
+                    return;
+                }
+
+                var playerHead = __MineHasPlayerHeadInput();
+                var playerBody = __MineHasPlayerBodyInput();
+                if (playerHead || playerBody)
+                    MineRuntime.MarkPlayerTriggered(this);
+
+                if (playerHead)
+                {
+                    var playerScope = MineRuntime.EnterPlayerNoteCheck(this);
+                    try
+                    {
+                        orig_NoteCheck();
+                    }
+                    finally
+                    {
+                        MineRuntime.Exit(playerScope);
+                    }
+                }
+
+                if (!MineRuntime.IsMine(this) || IsEnd())
+                    return;
+
+                var automaticScope = MineRuntime.EnterAutomaticNoteCheck(this);
+                try
+                {
+                    orig_NoteCheck();
+                }
+                finally
+                {
+                    MineRuntime.Exit(automaticScope);
+                }
             }
             finally
             {
-                MineRuntime.Exit(scope);
+                if (MineRuntime.IsMine(this))
+                    MineRuntime.ApplyVisual(this, true);
             }
+        }
+
+        private bool __MineHasPlayerHeadInput()
+        {
+            if (HeadJudged
+                || !IsNoteCheckTimeStart(Singleton<GamePlayManager>.Instance.GetGameScore(MonitorId).UserOption.GetJudgeTimingFrame())
+                || !IsJudgeNote()
+                || InputManager.IsUsedThisFrame(MonitorId, (InputManager.ButtonSetting)ButtonId))
+            {
+                return false;
+            }
+
+            return InputManager.InGameButtonDown(MonitorId, (InputManager.ButtonSetting)ButtonId)
+                || InputManager.InGameTouchPanelAreaDown(MonitorId, (InputManager.ButtonSetting)ButtonId);
+        }
+
+        private bool __MineHasPlayerBodyInput()
+        {
+            if (!HeadJudged
+                || !IsNoteCheckTimeHoldHeadIgnoreJudgeWait()
+                || !IsNoteCheckTimeHoldTailIgnoreJudgeWait()
+                || InputManager.IsUsedThisFrame(MonitorId, (InputManager.ButtonSetting)ButtonId))
+            {
+                return false;
+            }
+
+            return InputManager.GetButtonPush(MonitorId, (InputManager.ButtonSetting)ButtonId)
+                || InputManager.GetTouchPanelAreaPush(MonitorId, (InputManager.ButtonSetting)ButtonId);
         }
 
         protected extern void orig_EndNote();

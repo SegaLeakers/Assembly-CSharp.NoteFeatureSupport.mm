@@ -23,6 +23,8 @@ namespace MineSupport
             internal NoteScore.EScoreType Kind;
             internal MineResultSource OutcomeSource;
             internal bool FeedbackEmitted;
+            internal bool PlayerTriggered;
+            internal MineCompletionSource CompletionSource;
         }
 
         private static readonly Dictionary<GameScoreList, HashSet<int>> MineScoreIndices =
@@ -35,7 +37,10 @@ namespace MineSupport
         private static int feedbackSuppressionDepth;
 
         [ThreadStatic]
-        private static int autoPlaySuppressionDepth;
+        private static MineCompletionSource noteCheckSource;
+
+        [ThreadStatic]
+        private static int frameAdvanceSuppressionDepth;
 
         [ThreadStatic]
         private static MineResultSource resultSource;
@@ -51,7 +56,11 @@ namespace MineSupport
 
         internal static bool FeedbackSuppressed => feedbackSuppressionDepth > 0;
 
-        internal static bool SuppressAutoPlay => autoPlaySuppressionDepth > 0;
+        internal static bool ForceMineAutoPlay => noteCheckSource == MineCompletionSource.Automatic;
+
+        internal static bool ForceMineManualPlay => noteCheckSource == MineCompletionSource.Player;
+
+        internal static bool SuppressFrameAdvance => frameAdvanceSuppressionDepth > 0;
 
         internal static bool IsMine(NoteData note)
         {
@@ -116,6 +125,8 @@ namespace MineSupport
             binding.Kind = NoteScore.EScoreType.End;
             binding.OutcomeSource = MineResultSource.None;
             binding.FeedbackEmitted = false;
+            binding.PlayerTriggered = false;
+            binding.CompletionSource = MineCompletionSource.None;
 
             if (!binding.IsMine)
                 return;
@@ -143,6 +154,50 @@ namespace MineSupport
             }
 
             PatchLog.WriteLine($"[Mine] bind monitor={monitorId}, note={noteIndex}");
+        }
+
+        internal static void BindRuntimeFromIndex(object runtimeObject, int monitorId, int noteIndex)
+        {
+            try
+            {
+                var notes = NotesManager.Instance(monitorId).getReader().GetNoteList();
+                NoteData note = null;
+                if (notes != null && noteIndex >= 0 && noteIndex < notes.Count)
+                {
+                    var indexedNote = notes[noteIndex];
+                    if (indexedNote != null && indexedNote.indexNote == noteIndex)
+                        note = indexedNote;
+                }
+
+                if (note == null && notes != null)
+                {
+                    for (var i = 0; i < notes.Count; i++)
+                    {
+                        if (notes[i] != null && notes[i].indexNote == noteIndex)
+                        {
+                            note = notes[i];
+                            break;
+                        }
+                    }
+                }
+
+                if (note == null)
+                {
+                    PatchLog.ErrorOnce(
+                        $"mine-runtime-note-lookup-{monitorId}-{noteIndex}",
+                        $"[Mine] failed to find NoteData for runtime binding: monitor={monitorId}, note={noteIndex}");
+                    return;
+                }
+
+                BindRuntime(runtimeObject, note, monitorId, noteIndex);
+            }
+            catch (Exception exception)
+            {
+                PatchLog.ErrorOnce(
+                    $"mine-runtime-note-lookup-{monitorId}-{noteIndex}",
+                    $"[Mine] failed to resolve NoteData for runtime binding: monitor={monitorId}, note={noteIndex}, " +
+                    $"reason={exception.GetType().Name}: {exception.Message}");
+            }
         }
 
         internal static void ResetScore(GameScoreList score)
@@ -173,7 +228,69 @@ namespace MineSupport
                 && indices.Contains(noteIndex);
         }
 
-        internal static MineScope EnterNoteCheck(object runtimeObject)
+        internal static bool HasCompletionSource(object runtimeObject)
+        {
+            RuntimeBinding binding;
+            return runtimeObject != null
+                && RuntimeBindings.TryGetValue(runtimeObject, out binding)
+                && binding.IsMine
+                && binding.CompletionSource != MineCompletionSource.None;
+        }
+
+        internal static void MarkPlayerTriggered(object runtimeObject)
+        {
+            RuntimeBinding binding;
+            if (runtimeObject != null
+                && RuntimeBindings.TryGetValue(runtimeObject, out binding)
+                && binding.IsMine)
+            {
+                binding.PlayerTriggered = true;
+            }
+        }
+
+        internal static void ObserveCompletion(
+            object runtimeObject,
+            NoteJudge.ETiming before,
+            NoteJudge.ETiming after,
+            MineCompletionSource source)
+        {
+            RuntimeBinding binding;
+            if (runtimeObject == null
+                || before != NoteJudge.ETiming.End
+                || after == NoteJudge.ETiming.End
+                || source == MineCompletionSource.None
+                || !RuntimeBindings.TryGetValue(runtimeObject, out binding)
+                || !binding.IsMine
+                || binding.CompletionSource != MineCompletionSource.None)
+            {
+                return;
+            }
+
+            binding.CompletionSource = source;
+        }
+
+        internal static void ObserveRequiredCompletion(
+            object runtimeObject,
+            bool beforeComplete,
+            bool afterComplete,
+            MineCompletionSource source)
+        {
+            RuntimeBinding binding;
+            if (runtimeObject == null
+                || beforeComplete
+                || !afterComplete
+                || source == MineCompletionSource.None
+                || !RuntimeBindings.TryGetValue(runtimeObject, out binding)
+                || !binding.IsMine
+                || binding.CompletionSource != MineCompletionSource.None)
+            {
+                return;
+            }
+
+            binding.CompletionSource = source;
+        }
+
+        internal static MineScope EnterPlayerNoteCheck(object runtimeObject)
         {
             var scope = CaptureScope();
             RuntimeBinding binding;
@@ -189,7 +306,28 @@ namespace MineSupport
             resultIndex = binding.NoteIndex;
             resultRuntimeObject = runtimeObject;
             feedbackSuppressionDepth++;
-            autoPlaySuppressionDepth++;
+            noteCheckSource = MineCompletionSource.Player;
+            frameAdvanceSuppressionDepth++;
+            return scope;
+        }
+
+        internal static MineScope EnterAutomaticNoteCheck(object runtimeObject)
+        {
+            var scope = CaptureScope();
+            RuntimeBinding binding;
+            if (runtimeObject == null
+                || !RuntimeBindings.TryGetValue(runtimeObject, out binding)
+                || !binding.IsMine)
+            {
+                return scope;
+            }
+
+            resultSource = MineResultSource.Live;
+            resultScore = binding.Score;
+            resultIndex = binding.NoteIndex;
+            resultRuntimeObject = runtimeObject;
+            feedbackSuppressionDepth++;
+            noteCheckSource = MineCompletionSource.Automatic;
             return scope;
         }
 
@@ -250,7 +388,8 @@ namespace MineSupport
         internal static void Exit(MineScope scope)
         {
             feedbackSuppressionDepth = scope.FeedbackDepth;
-            autoPlaySuppressionDepth = scope.AutoPlayDepth;
+            noteCheckSource = scope.NoteCheckSource;
+            frameAdvanceSuppressionDepth = scope.FrameAdvanceDepth;
             resultSource = scope.ResultSource;
             resultScore = scope.ResultScore;
             resultIndex = scope.ResultIndex;
@@ -270,13 +409,37 @@ namespace MineSupport
             if (!MinePolicyCore.ShouldConvert(IsMineScore(score, noteIndex), resultSource, targetMatches))
                 return false;
 
-            mapped = (NoteJudge.ETiming)MinePolicyCore.ConvertTiming(
+            var completionSource = noteCheckSource;
+            var playerTriggered = false;
+            RuntimeBinding binding;
+            if (resultRuntimeObject != null
+                && RuntimeBindings.TryGetValue(resultRuntimeObject, out binding)
+                && binding.IsMine
+                && binding.Score == score
+                && binding.NoteIndex == noteIndex)
+            {
+                if (resultSource == MineResultSource.Live
+                    && noteCheckSource == MineCompletionSource.Player
+                    && original != NoteJudge.ETiming.TooLate)
+                {
+                    binding.PlayerTriggered = true;
+                }
+
+                playerTriggered = binding.PlayerTriggered;
+                if (binding.CompletionSource != MineCompletionSource.None)
+                    completionSource = binding.CompletionSource;
+            }
+
+            mapped = (NoteJudge.ETiming)MinePolicyCore.ResolveTiming(
+                resultSource,
+                completionSource,
+                playerTriggered,
                 (int)original,
-                (int)NoteJudge.ETiming.TooFast,
                 (int)NoteJudge.ETiming.TooLate,
                 (int)NoteJudge.ETiming.Critical);
             PatchLog.WriteLine(
-                $"[Mine] result source={resultSource}, score={RuntimeHelpers.GetHashCode(score)}, index={noteIndex}, original={original}, mapped={mapped}");
+                $"[Mine] result source={resultSource}, completion={completionSource}, playerTriggered={playerTriggered}, "
+                + $"score={RuntimeHelpers.GetHashCode(score)}, index={noteIndex}, original={original}, mapped={mapped}");
             return true;
         }
 
@@ -320,8 +483,12 @@ namespace MineSupport
                 || !RuntimeBindings.TryGetValue(runtimeObject, out binding)
                 || !binding.IsMine
                 || !binding.HasOutcome
-                || binding.OutcomeSource != MineResultSource.Live
-                || binding.FinalTiming != NoteJudge.ETiming.TooLate
+                || !MinePolicyCore.ShouldEmitLiveMiss(
+                    binding.OutcomeSource,
+                    binding.CompletionSource,
+                    binding.PlayerTriggered,
+                    (int)binding.FinalTiming,
+                    (int)NoteJudge.ETiming.TooLate)
                 || binding.FeedbackEmitted
                 || binding.Score == null
                 || binding.Score.IsTrackSkip)
@@ -363,7 +530,8 @@ namespace MineSupport
             RuntimeBindings.Clear();
             MineScoreIndices.Clear();
             feedbackSuppressionDepth = 0;
-            autoPlaySuppressionDepth = 0;
+            noteCheckSource = MineCompletionSource.None;
+            frameAdvanceSuppressionDepth = 0;
             resultSource = MineResultSource.None;
             resultScore = null;
             resultIndex = -1;
@@ -374,14 +542,16 @@ namespace MineSupport
         {
             internal MineScope(
                 int feedbackDepth,
-                int autoPlayDepth,
+                MineCompletionSource sourceKind,
+                int frameAdvanceDepth,
                 MineResultSource source,
                 GameScoreList score,
                 int index,
                 object runtimeObject)
             {
                 FeedbackDepth = feedbackDepth;
-                AutoPlayDepth = autoPlayDepth;
+                NoteCheckSource = sourceKind;
+                FrameAdvanceDepth = frameAdvanceDepth;
                 ResultSource = source;
                 ResultScore = score;
                 ResultIndex = index;
@@ -389,7 +559,8 @@ namespace MineSupport
             }
 
             internal int FeedbackDepth { get; }
-            internal int AutoPlayDepth { get; }
+            internal MineCompletionSource NoteCheckSource { get; }
+            internal int FrameAdvanceDepth { get; }
             internal MineResultSource ResultSource { get; }
             internal GameScoreList ResultScore { get; }
             internal int ResultIndex { get; }
@@ -400,7 +571,8 @@ namespace MineSupport
         {
             return new MineScope(
                 feedbackSuppressionDepth,
-                autoPlaySuppressionDepth,
+                noteCheckSource,
+                frameAdvanceSuppressionDepth,
                 resultSource,
                 resultScore,
                 resultIndex,

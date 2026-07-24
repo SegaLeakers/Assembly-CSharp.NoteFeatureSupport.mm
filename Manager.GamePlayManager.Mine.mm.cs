@@ -10,6 +10,7 @@ namespace Manager
         public void Initialize(bool partyPlay = false)
         {
             MineRuntime.ClearTransientState();
+            ObjectPoolCapacityRuntime.ClearAll();
             orig_Initialize(partyPlay);
         }
     }

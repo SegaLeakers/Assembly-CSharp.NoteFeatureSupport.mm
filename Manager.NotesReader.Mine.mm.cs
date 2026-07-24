@@ -6,7 +6,15 @@ namespace Manager
 {
     public class patch_NotesReader : NotesReader
     {
-        private Dictionary<MA2Record, MineTailInfo> mineTailMap = MineChartLoader.CreateTailMap();
+        private Dictionary<MA2Record, MineTailInfo> mineTailMap;
+
+        private Dictionary<MA2Record, MineTailInfo> __MineGetTailMap()
+        {
+            // MonoMod 会复制新增字段，但不会把字段初始化器注入目标类型的既有构造函数。
+            if (mineTailMap == null)
+                mineTailMap = MineChartLoader.CreateTailMap();
+            return mineTailMap;
+        }
 
         protected extern bool orig_loadNote(MA2Record rec, int index, ref int noteIndex, ref int slideIndex);
 
@@ -14,8 +22,9 @@ namespace Manager
         {
             var notes = GetNoteList();
             var countBefore = notes == null ? 0 : notes.Count;
+            var tailMap = __MineGetTailMap();
             MineTailInfo tailInfo = null;
-            var hasMine = !ReferenceEquals(rec, null) && mineTailMap.TryGetValue(rec, out tailInfo);
+            var hasMine = !ReferenceEquals(rec, null) && tailMap.TryGetValue(rec, out tailInfo);
             var tailIndex = hasMine ? rec.getType().getParamNum() : -1;
             string originalTail = null;
 
@@ -47,7 +56,12 @@ namespace Manager
             var mineNote = (patch_NoteData)(object)notes[notes.Count - 1];
             mineNote.isMine = hasMine;
             if (!hasMine)
+            {
+                // 每次装载都覆盖复用对象的元数据，避免依赖多个 patch 对 NoteData.clear 的包装顺序。
+                mineNote.mineRecordOrdinal = 0;
+                mineNote.mineRawTail = string.Empty;
                 return;
+            }
 
             mineNote.mineRecordOrdinal = tailInfo.RecordOrdinal;
             mineNote.mineRawTail = tailInfo.RawTail;
@@ -98,12 +112,13 @@ namespace Manager
 
         private bool loadMa2Main(string fileName, MA2RecordList records, LoadType loadType)
         {
-            mineTailMap.Clear();
+            var tailMap = __MineGetTailMap();
+            tailMap.Clear();
             if (loadType == LoadType.LOAD_FULL)
             {
                 bool hasMine;
                 MineChartError chartError;
-                if (!MineChartLoader.TryPrepare(fileName, records, mineTailMap, out hasMine, out chartError))
+                if (!MineChartLoader.TryPrepare(fileName, records, tailMap, out hasMine, out chartError))
                 {
                     PatchLog.Error(chartError.ToString());
                     MineRuntime.ClearTransientState();
@@ -126,7 +141,7 @@ namespace Manager
             var result = orig_loadMa2Main(fileName, records, loadType);
             if (!result || loadType != LoadType.LOAD_FULL)
                 return result;
-            if (mineTailMap.Count == 0)
+            if (tailMap.Count == 0)
                 return true;
 
             MineChartError slideError;
