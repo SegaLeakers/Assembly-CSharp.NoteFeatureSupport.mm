@@ -1,6 +1,6 @@
-#pragma warning disable CS0626
+﻿#pragma warning disable CS0626
 using Manager;
-using MineSupport;
+using NoteFeatureSupport;
 
 namespace Monitor
 {

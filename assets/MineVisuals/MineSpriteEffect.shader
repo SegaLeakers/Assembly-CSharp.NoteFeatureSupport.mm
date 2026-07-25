@@ -1,4 +1,4 @@
-Shader "MineSupport/MineSpriteEffect"
+﻿Shader "NoteFeatureSupport/MineSpriteEffect"
 {
     Properties
     {

@@ -1,4 +1,4 @@
-# Mine 机制实施与验证记录
+﻿# Mine 机制实施与验证记录
 
 最后更新：2026-07-24 23:57:07 +08:00
 
@@ -8,10 +8,10 @@
 
 - 目标程序集：`F:\SDEZ_165\Package\Sinmai_Data\Managed\Assembly-CSharp.dll`
 - MonoMod：`F:\SDEZ_165\Package\BepInEx\core\MonoMod.dll`，程序集版本 `20.5.21.5`
-- Patch：`F:\SDEZ_165\Package\BepInEx\monomod\Assembly-CSharp.MineSupport.mm.dll`
-- 视觉资源：以 `MineSupport.MineVisuals` 嵌入 `Assembly-CSharp.MineSupport.mm.dll`，MonoMod 合并后由 `Assembly-CSharp` 从内存加载；源产物为 `dist\MineSupport\minevisuals`
-- 实际 patch 顺序：AssetsPatch、DpPatches、MineSupport、SoflanSupport
-- 部署前旧 Mine DLL/PDB 已保存为 `.predeploy-20260724_015129` 后缀；线程上下文清理修订前的 DLL 另存为 `.pre-context-reset-20260724_020500`，视觉/生命周期最终版前另存为 `.pre-final-20260724_022107`。混合修饰读取改动前的 Mine 与 Soflan DLL/PDB 均另存为 `.pre-mixed-modifiers-20260724_031602`；内置资源版前的 Mine DLL/PDB 使用 `.pre-embedded-20260724_034824`，原外置资源目录保存为 `MineSupport.pre-embedded-20260724_034824`。AutoPlay 行为修订前的活动 DLL/PDB 保存于 `backup-MineSupport-autoplay-20260724-233307`，最终 Break Slide MISS 反馈修订前的候选版保存于 `backup-MineSupport-autoplay-prefinal-20260724-233646`。这些备份都不位于活动 monomod 根目录，不会被 MonoMod.Loader 当成 patch 加载。
+- Patch：`F:\SDEZ_165\Package\BepInEx\monomod\Assembly-CSharp.NoteFeatureSupport.mm.dll`
+- 视觉资源：以 `NoteFeatureSupport.MineVisuals` 嵌入 `Assembly-CSharp.NoteFeatureSupport.mm.dll`，MonoMod 合并后由 `Assembly-CSharp` 从内存加载；源产物为 `dist\NoteFeatureSupport\minevisuals`
+- 实际 patch 顺序：AssetsPatch、DpPatches、NoteFeatureSupport、SoflanSupport
+- 部署前旧 Mine DLL/PDB 已保存为 `.predeploy-20260724_015129` 后缀；线程上下文清理修订前的 DLL 另存为 `.pre-context-reset-20260724_020500`，视觉/生命周期最终版前另存为 `.pre-final-20260724_022107`。混合修饰读取改动前的 Mine 与 Soflan DLL/PDB 均另存为 `.pre-mixed-modifiers-20260724_031602`；内置资源版前的 Mine DLL/PDB 使用 `.pre-embedded-20260724_034824`，原外置资源目录保存为 `NoteFeatureSupport.pre-embedded-20260724_034824`。AutoPlay 行为修订前的活动 DLL/PDB 保存于 `backup-NoteFeatureSupport-autoplay-20260724-233307`，最终 Break Slide MISS 反馈修订前的候选版保存于 `backup-NoteFeatureSupport-autoplay-prefinal-20260724-233646`。这些备份都不位于活动 monomod 根目录，不会被 MonoMod.Loader 当成 patch 加载。
 
 Release DLL SHA-256：
 
@@ -31,7 +31,7 @@ MineVisuals SHA-256：
 
 - 在 MA2 Note 记录唯一的最终扩展字段中，以大小写敏感的 `str.Contains("!m")` 判断 Mine；大写 `!M` 不视为 Mine。
 - 命中后临时移除该字段中的全部精确 `!m`，其余内容和顺序原样保留；因此 `#1!m!y`、`!y!m#1`、重复 `!m` 和未知私有修饰都可继续交给各自读取器。
-- MineSupport 不再验证 `#groupFspeed` 或其他私有修饰的内部语法；错误字段位置和非 Note 记录仍拒绝，Soflan token 的合法性由 SoflanSupport 的正则解析器独立负责。
+- NoteFeatureSupport 不再验证 `#groupFspeed` 或其他私有修饰的内部语法；错误字段位置和非 Note 记录仍拒绝，Soflan token 的合法性由 SoflanSupport 的正则解析器独立负责。
 - 拒绝范围限于当前谱面/难度；Release 与 Debug 都写 Error，不让整个进程因格式错误崩溃。
 - Error 至少包含谱面路径、1-based MA2 记录序号、记录类型、原始尾字段和具体原因。
 
@@ -79,7 +79,7 @@ MineVisuals SHA-256：
 
 - `GamePlayManager.Initialize` 在新局和 Quick Retry 共用入口先清空运行时绑定、分数索引、视觉快照和反馈去重状态，再由各 `GameScoreList.Initialize` 重建 Mine 索引。
 - 谱面格式、资源或 Slide 链加载失败也执行相同幂等清理。
-- `dpMineSupport.log` 使用后台队列、UTF-8 without BOM；每行包含 UTC ISO-8601 时间、线程 ID 和 INFO/ERROR 级别。
+- `dpNoteFeatureSupport.log` 使用后台队列、UTF-8 without BOM；每行包含 UTC ISO-8601 时间、线程 ID 和 INFO/ERROR 级别。
 - `WriteLine` 仍仅在 Debug 编译存在；`Error`/`ErrorOnce` 在 Release 中无条件写文件并尝试转发 `UnityEngine.Debug.LogError`。
 
 ## 主要代码边界
@@ -106,7 +106,7 @@ MineVisuals SHA-256：
 - SoflanLogTests（Release）：PASS。实际写出带 `[ERROR]` 的 UTF-8 无 BOM `dpSoflanSupport.log`。
 - LogTests（Release）：PASS。实际写出带 UTC/线程/ERROR 的 UTF-8 无 BOM 日志。
 - AssetBundle 构建：PASS。Unity 2018.4.7f1 构建后重新打开资源，校验版本 TextAsset、Material 和 Shader。
-- 嵌入资源：PASS。Patch 与四 patch 合并输出均包含 `MineSupport.MineVisuals`；长度 `14060`、UnityFS 头和 SHA-256 与源 AssetBundle 完全一致。
+- 嵌入资源：PASS。Patch 与四 patch 合并输出均包含 `NoteFeatureSupport.MineVisuals`；长度 `14060`、UnityFS 头和 SHA-256 与源 AssetBundle 完全一致。
 - Debug 构建：PASS，0 warning，0 error。
 - Release 构建：PASS，0 warning，0 error。
 - 四 patch 离线合并：PASS。使用目标 BepInEx MonoMod，按真实顺序合并 Assets/Dp/Mine/Soflan。
@@ -114,7 +114,7 @@ MineVisuals SHA-256：
 - 本次部署后合并输出：`D:\sdez165_mine_support\artifacts\validation\Assembly-CSharp_all_patched_audio_deployed.dll`，SHA-256 `DF572AF5373C3B08E0AB5D7CA2C926A54FF58E4228082DCEB2FBA6F2E9409B34`。
 - 合并输出仍保留一个 Cecil 未清理的、未使用的 `MonoMod` AssemblyRef；没有 Mine 类型或方法引用 MonoMod。目标 BepInEx core 本身也提供对应程序集，验证器对此只记录说明，不虚报为“完全无引用”。
 
-全量测试谱由 `tools/MineSupport.ChartGenerator` 使用目标 `MA2Record` 生成：
+全量测试谱由 `tools/NoteFeatureSupport.ChartGenerator` 使用目标 `MA2Record` 生成：
 
 - 文件：`tests/charts/mine_full_111960_02.ma2`
 - Note 数：661
@@ -129,7 +129,7 @@ MineVisuals SHA-256：
 - OfflineValidator 已增加惰性初始化、禁止包装方法直接读取空字段，以及每次加载完整覆盖 Mine 元数据的合并后 IL 断言。
 - Debug/Release 构建均为 0 warning、0 error；CoreTests、ChartTests、LogTests 均 PASS。使用当前 BepInEx 自带 MonoMod，按真实 `Assets/Dp/Mine/Soflan` 顺序的部署后离线合并 PASS。
 - 部署 DLL SHA-256：`20C8CB3A9A09A24092A1CB786377AD92BE794432355CD22C0196375FCF2DDF30`；部署后合并输出 SHA-256：`D3B2250E2757BDB8B1135E64E9FFB46876563CCCC5F162BECE42C72E36D1741C`。
-- 旧 Mine DLL/PDB 与崩溃运行产生的 DumpedAssemblies 已保存到 `F:\SDEZ_165\Package\BepInEx\backups\backup-MineSupport-problem1-20260724-131725`。活动 `DumpedAssemblies\sinmai` 中的旧 `Assembly-CSharp.dll` 和 `UnityEngine.CoreModule.dll` 已移出，确保用户下次启动时重新合并。
+- 旧 Mine DLL/PDB 与崩溃运行产生的 DumpedAssemblies 已保存到 `F:\SDEZ_165\Package\BepInEx\backups\backup-NoteFeatureSupport-problem1-20260724-131725`。活动 `DumpedAssemblies\sinmai` 中的旧 `Assembly-CSharp.dll` 和 `UnityEngine.CoreModule.dll` 已移出，确保用户下次启动时重新合并。
 - 按用户要求，助手没有启动游戏；问题 1 仍需用户实机进入任意谱面，确认不再出现 `loadMa2Main [0x00000]` 后才能标记为实机通过。
 
 ## 2026-07-24 Mine AutoPlay 行为修订
@@ -143,7 +143,7 @@ MineVisuals SHA-256：
 - 音效边界增加硬约束：Tap/Break/Hold/Touch/TouchHold/Slide/Fan 的原生命中、头、Loop 和轨迹音效均由 Mine gate 拦截；`PlayMissSound` 只能从具有玩家来源证据的实时 MISS 路径进入。
 - Debug/Release 构建均为 0 warning、0 error；CoreTests、ChartTests、LogTests 和真实 Assets/Dp/Mine/Soflan 顺序 OfflineValidator 均 PASS。
 - 活动 Mine DLL SHA-256：`3E61DF62EB77137CAB35E6266661982127CA312A27D1D43670C7B44C9DDEDE79`；PDB SHA-256：`D9AF4C4EB7E0B56ED0AF0244F2DC092368D60A3C6BA1C2663D7405301FA24C3F`。
-- 行为修订前版本备份：`F:\SDEZ_165\Package\BepInEx\backups\backup-MineSupport-autoplay-20260724-233307`；音效策略收紧前版本备份：`F:\SDEZ_165\Package\BepInEx\backups\backup-MineSupport-pre-audio-policy-20260724-235639`；部署后四 patch 合并验证输出 SHA-256：`DF572AF5373C3B08E0AB5D7CA2C926A54FF58E4228082DCEB2FBA6F2E9409B34`。
+- 行为修订前版本备份：`F:\SDEZ_165\Package\BepInEx\backups\backup-NoteFeatureSupport-autoplay-20260724-233307`；音效策略收紧前版本备份：`F:\SDEZ_165\Package\BepInEx\backups\backup-NoteFeatureSupport-pre-audio-policy-20260724-235639`；部署后四 patch 合并验证输出 SHA-256：`DF572AF5373C3B08E0AB5D7CA2C926A54FF58E4228082DCEB2FBA6F2E9409B34`。
 - 按用户要求没有启动游戏；全物件、同帧竞争、Hold 中途交互、Slide/Fan 最后区域和反馈仍需用户实机验收。
 
 ## 未执行的实机验收

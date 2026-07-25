@@ -1,4 +1,4 @@
-# Mine AutoPlay 行为契约
+﻿# Mine AutoPlay 行为契约
 
 最后更新：2026-07-24 23:57:07 +08:00
 
@@ -64,7 +64,7 @@
 
 ## MonoMod/Soflan 组合
 
-实际加载顺序为 AssetsPatch、DpPatches、MineSupport、SoflanSupport。目标 MonoMod 20.5.21.5 不能稳定串联多个同名 `orig_` 包装，因此 MineSupport 保留唯一的 `__MineNoteCheck`/`__MineEndNote` helper，并在 PostProcessor 阶段把后序 Soflan 包装中的原方法调用重定向到 Mine helper。
+实际加载顺序为 AssetsPatch、DpPatches、NoteFeatureSupport、SoflanSupport。目标 MonoMod 20.5.21.5 不能稳定串联多个同名 `orig_` 包装，因此 NoteFeatureSupport 保留唯一的 `__MineNoteCheck`/`__MineEndNote` helper，并在 PostProcessor 阶段把后序 Soflan 包装中的原方法调用重定向到 Mine helper。
 
 离线验证器必须确认：
 

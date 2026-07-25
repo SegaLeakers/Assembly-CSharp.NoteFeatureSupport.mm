@@ -1,7 +1,7 @@
-#pragma warning disable CS0626, CS0649
+﻿#pragma warning disable CS0626, CS0649
 using System.Collections.Generic;
 using Manager;
-using MineSupport;
+using NoteFeatureSupport;
 
 namespace Monitor
 {

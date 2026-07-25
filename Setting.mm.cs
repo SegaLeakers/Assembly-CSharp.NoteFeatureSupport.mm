@@ -1,7 +1,7 @@
-// MineSupport.Setting — 从 mai2.ini 读取物件池容量配置。
+﻿// NoteFeatureSupport.Setting — 从 mai2.ini 读取物件池容量配置。
 using MAI2System;
 
-namespace MineSupport
+namespace NoteFeatureSupport
 {
     public static class Setting
     {
@@ -54,7 +54,7 @@ namespace MineSupport
                 BarGuideObjectPoolCapacity = ReadCapacity(iniFile, nameof(BarGuideObjectPoolCapacity), 12);
             }
 
-            PatchLog.WriteLine("---------MineSupport.Setting----------");
+            PatchLog.WriteLine("---------NoteFeatureSupport.Setting----------");
             PatchLog.WriteLine($"TapObjectPoolCapacity = {TapObjectPoolCapacity}");
             PatchLog.WriteLine($"HoldObjectPoolCapacity = {HoldObjectPoolCapacity}");
             PatchLog.WriteLine($"BreakHoldObjectPoolCapacity = {BreakHoldObjectPoolCapacity}");

@@ -1,9 +1,9 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Manager;
-using MineSupport;
+using NoteFeatureSupport;
 
 internal static class Program
 {
@@ -17,12 +17,12 @@ internal static class Program
             TestConnectedSlideOwnership();
             if (args.Length == 1)
                 TestChartFile(args[0]);
-            System.Console.WriteLine("MineSupport.ChartTests: PASS");
+            System.Console.WriteLine("NoteFeatureSupport.ChartTests: PASS");
             return 0;
         }
         catch (Exception exception)
         {
-            System.Console.Error.WriteLine("MineSupport.ChartTests: FAIL");
+            System.Console.Error.WriteLine("NoteFeatureSupport.ChartTests: FAIL");
             System.Console.Error.WriteLine(exception);
             return 1;
         }
@@ -206,7 +206,7 @@ namespace Manager
     }
 }
 
-namespace MineSupport
+namespace NoteFeatureSupport
 {
     internal static class MineRuntime
     {

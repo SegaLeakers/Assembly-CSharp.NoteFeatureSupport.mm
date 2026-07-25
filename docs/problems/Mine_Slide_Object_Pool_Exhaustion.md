@@ -1,4 +1,4 @@
-# Mine 谱面 Slide 物件池耗尽与越界崩溃
+﻿# Mine 谱面 Slide 物件池耗尽与越界崩溃
 
 ## 状态
 
@@ -252,10 +252,10 @@ MaimaiDpPatches.Patches.SlideRootNumFix.GameCtrlEx
 Release 构建也应记录关键池事件，不能只依赖 `[Conditional("DEBUG")]` 日志：
 
 ```text
-[MineSupport][Pool] initialized normalArrow=640 breakArrow=640 slideRoot=24
-[MineSupport][Pool] expand type=normalArrow old=640 add=512 new=1152 required=1264
-[MineSupport][Pool] expand type=normalArrow old=1152 add=512 new=1664 required=1776
-[MineSupport][Pool] allocation-failed type=normalArrow required=... free=... total=... limit=...
+[NoteFeatureSupport][Pool] initialized normalArrow=640 breakArrow=640 slideRoot=24
+[NoteFeatureSupport][Pool] expand type=normalArrow old=640 add=512 new=1152 required=1264
+[NoteFeatureSupport][Pool] expand type=normalArrow old=1152 add=512 new=1664 required=1776
+[NoteFeatureSupport][Pool] allocation-failed type=normalArrow required=... free=... total=... limit=...
 ```
 
 还应记录当前音乐 ID、谱面路径或 SHA-256、MA2 bar/grid、note 类型、lane、是否 Mine、连接段数量。
@@ -276,7 +276,7 @@ Release 构建也应记录关键池事件，不能只依赖 `[Conditional("DEBUG
 
 ## 验收标准
 
-- 离线合并 AssetsPatch、DpPatches、MineSupport、SoflanSupport 后，目标程序集可正常生成。
+- 离线合并 AssetsPatch、DpPatches、NoteFeatureSupport、SoflanSupport 后，目标程序集可正常生成。
 - 当前问题谱面的普通箭头峰值 1776 可被完整分配。
 - 普通与 Break 箭头均具备同等扩容和失败保护。
 - 不出现少箭头、箭头复用到多个活跃 SlideRoot 或列表越界。

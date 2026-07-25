@@ -1,7 +1,7 @@
 ManifestFileVersion: 0
-CRC: 1688681589
+CRC: 1100199299
 AssetBundleManifest:
   AssetBundleInfos:
     Info_0:
-      Name: minevisuals
+      Name: notefeaturevisuals
       Dependencies: {}

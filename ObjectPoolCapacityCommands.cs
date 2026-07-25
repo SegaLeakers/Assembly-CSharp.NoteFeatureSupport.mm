@@ -1,10 +1,10 @@
-// MA2 物件池容量指令的纯文本解析器；不依赖游戏运行时，便于离线测试。
+﻿// MA2 物件池容量指令的纯文本解析器；不依赖游戏运行时，便于离线测试。
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 
-namespace MineSupport
+namespace NoteFeatureSupport
 {
     internal static class ObjectPoolCapacityKeys
     {

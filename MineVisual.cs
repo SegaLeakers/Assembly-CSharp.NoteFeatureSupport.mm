@@ -1,18 +1,18 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using MineSupport;
+using NoteFeatureSupport;
 using UnityEngine;
 
-namespace MineSupport
+namespace NoteFeatureSupport
 {
     internal static class MineVisual
     {
         private const string PatchVersion = "mine-support-v2";
         private const string BundleVersion = "mine-visual-v1";
-        private const string BundleResourceName = "MineSupport.MineVisuals";
+        private const string BundleResourceName = "NoteFeatureSupport.NoteFeatureVisuals";
         private const string MaterialAssetName = "MineSpriteMaterial";
-        private const string VersionAssetName = "MineSupportVersion";
+        private const string VersionAssetName = "NoteFeatureSupportVersion";
 
         private static readonly Dictionary<object, VisualState> States =
             new Dictionary<object, VisualState>(ReferenceEqualityComparer<object>.Instance);
@@ -46,7 +46,7 @@ namespace MineSupport
 
                 var versionAsset = loadedBundle.LoadAsset<TextAsset>(VersionAssetName);
                 if (versionAsset == null || !string.Equals(versionAsset.text, BundleVersion, StringComparison.Ordinal))
-                    throw new InvalidDataException("MineSupportVersion is missing or incompatible");
+                    throw new InvalidDataException("NoteFeatureSupportVersion is missing or incompatible");
 
                 var loadedMaterial = loadedBundle.LoadAsset<Material>(MaterialAssetName);
                 if (loadedMaterial == null || loadedMaterial.shader == null || !loadedMaterial.shader.isSupported)

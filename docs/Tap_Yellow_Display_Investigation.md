@@ -1,6 +1,6 @@
-# Tap 黄色显示机制调查
+﻿# Tap 黄色显示机制调查
 
-状态：仅完成源码调查与方案边界确认，本文档不代表已修改游戏或 MineSupport 补丁。
+状态：仅完成源码调查与方案边界确认，本文档不代表已修改游戏或 NoteFeatureSupport 补丁。
 
 ## 结论
 
@@ -143,9 +143,9 @@ EachFlag    = 真实 Each
 
 如果希望 EX Tap 的覆盖层也呈现与 Each 相同的黄色，可额外根据独立黄色条件选择 `EachColor`；这仍不需要改变 Guide 或 `EachFlag`。
 
-## 与 MineSupport 当前实现的关系
+## 与 NoteFeatureSupport 当前实现的关系
 
-当前 MineSupport 已有独立的 `NoteData.isMine` 和运行时 Mine 状态，因此不需要借用 `isEach` 表示 Mine：
+当前 NoteFeatureSupport 已有独立的 `NoteData.isMine` 和运行时 Mine 状态，因此不需要借用 `isEach` 表示 Mine：
 
 - `Manager.NoteData.Mine.mm.cs`
 - `Manager.NotesReader.Mine.mm.cs`
@@ -171,4 +171,4 @@ Tap 使用对象池复用。任何新增的显示状态都必须在每次 `Initi
 2. `isEach` 不能作为该开关，因为它同时承载 Each 语义和 Guide 行为。
 3. Tap 主体变黄的实际底层操作只是选择现成的 `EachTap` Sprite。
 4. 使用独立状态控制 Sprite，可以不影响判定、出现时机、得分和 EachGuide。
-5. 在 MineSupport 中应直接使用已有的 Mine 状态作为显示条件，不需要新增或伪造 Each 关系。
+5. 在 NoteFeatureSupport 中应直接使用已有的 Mine 状态作为显示条件，不需要新增或伪造 Each 关系。

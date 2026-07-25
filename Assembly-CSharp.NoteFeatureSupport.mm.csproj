@@ -1,6 +1,6 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <AssemblyName>Assembly-CSharp.MineSupport.mm</AssemblyName>
+    <AssemblyName>Assembly-CSharp.NoteFeatureSupport.mm</AssemblyName>
     <TargetFramework>net472</TargetFramework>
     <LangVersion>10.0</LangVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -9,6 +9,8 @@
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <!-- 输出目录仅保留 patch .mm.dll 及其 PDB，不复制游戏或 MonoMod 依赖。 -->
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <!-- .mm.dll 由 MonoMod/Cecil 读取并合并；AMD64 目标程序集只是编译期元数据引用。 -->
+    <ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>None</ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>
     <!-- MonoMod patch 常见的 extern orig_ 声明、成员隐藏及替换会触发这些编译器警告。 -->
     <NoWarn>$(NoWarn);CS0626;CS0108;CS0114</NoWarn>
   </PropertyGroup>
@@ -18,7 +20,7 @@
     <Compile Remove="tests\**;tools\**;assets\**;build\**" />
 
     <!-- MonoMod 会把该嵌入资源复制到最终 Assembly-CSharp；运行时直接从内存加载。 -->
-    <EmbeddedResource Include="dist\MineSupport\minevisuals" LogicalName="MineSupport.MineVisuals" />
+    <EmbeddedResource Include="dist\NoteFeatureSupport\notefeaturevisuals" LogicalName="NoteFeatureSupport.NoteFeatureVisuals" />
 
     <!-- 游戏目标程序集：只用于编译期类型解析，运行时由 BepInEx/MonoMod.Loader patch 原程序集。 -->
     <Reference Include="Assembly-CSharp">

@@ -1,9 +1,9 @@
 ManifestFileVersion: 0
-CRC: 3264214918
+CRC: 891275477
 Hashes:
   AssetFileHash:
     serializedVersion: 2
-    Hash: b30d5aad2265257605589b99fc65a26c
+    Hash: 19f62b1c10c99c59c7c5da05ca8b3b3a
   TypeTreeHash:
     serializedVersion: 2
     Hash: 47deccd23fa7c94314ccca972d821b09
@@ -17,5 +17,5 @@ ClassTypes:
   Script: {instanceID: 0}
 Assets:
 - Assets/MineSpriteMaterial.mat
-- Assets/MineSupportVersion.txt
+- Assets/NoteFeatureSupportVersion.txt
 Dependencies: []

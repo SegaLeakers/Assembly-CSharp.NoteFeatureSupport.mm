@@ -1,4 +1,4 @@
-namespace MineSupport
+﻿namespace NoteFeatureSupport
 {
     internal enum MineResultSource
     {

@@ -1,9 +1,9 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
-using MineSupport;
+using NoteFeatureSupport;
 
 internal static class Program
 {
@@ -11,7 +11,7 @@ internal static class Program
     {
         try
         {
-            var directory = Path.Combine(Path.GetTempPath(), "MineSupport.LogTests", Guid.NewGuid().ToString("N"));
+            var directory = Path.Combine(Path.GetTempPath(), "NoteFeatureSupport.LogTests", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(directory);
             Environment.CurrentDirectory = directory;
 
@@ -40,13 +40,13 @@ internal static class Program
             Require(bytes.Length < 3 || bytes[0] != 0xEF || bytes[1] != 0xBB || bytes[2] != 0xBF,
                 "log unexpectedly contains a UTF-8 BOM");
 
-            System.Console.WriteLine("MineSupport.LogTests: PASS");
+            System.Console.WriteLine("NoteFeatureSupport.LogTests: PASS");
             System.Console.WriteLine(path);
             return 0;
         }
         catch (Exception exception)
         {
-            System.Console.Error.WriteLine("MineSupport.LogTests: FAIL");
+            System.Console.Error.WriteLine("NoteFeatureSupport.LogTests: FAIL");
             System.Console.Error.WriteLine(exception);
             return 1;
         }

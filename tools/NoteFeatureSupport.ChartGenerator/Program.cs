@@ -1,9 +1,9 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Manager;
-using MineSupport;
+using NoteFeatureSupport;
 
 internal static class Program
 {
@@ -11,7 +11,7 @@ internal static class Program
     {
         if (args.Length != 2)
         {
-            System.Console.Error.WriteLine("Usage: MineSupport.ChartGenerator <input.ma2> <output.ma2>");
+            System.Console.Error.WriteLine("Usage: NoteFeatureSupport.ChartGenerator <input.ma2> <output.ma2>");
             return 1;
         }
 
@@ -67,7 +67,7 @@ internal static class Program
                 Directory.CreateDirectory(directory);
             File.WriteAllLines(output, lines, new UTF8Encoding(false));
 
-            System.Console.WriteLine($"MineSupport.ChartGenerator: PASS ({mineCount} note records)");
+            System.Console.WriteLine($"NoteFeatureSupport.ChartGenerator: PASS ({mineCount} note records)");
             foreach (var pair in counts)
                 System.Console.WriteLine($"  {pair.Key}: {pair.Value}");
             System.Console.WriteLine(output);
@@ -75,7 +75,7 @@ internal static class Program
         }
         catch (Exception exception)
         {
-            System.Console.Error.WriteLine("MineSupport.ChartGenerator: FAIL");
+            System.Console.Error.WriteLine("NoteFeatureSupport.ChartGenerator: FAIL");
             System.Console.Error.WriteLine(exception);
             return 2;
         }

@@ -1,6 +1,6 @@
-#pragma warning disable CS0626
+﻿#pragma warning disable CS0626
 using System.Collections.Generic;
-using MineSupport;
+using NoteFeatureSupport;
 
 namespace Manager
 {

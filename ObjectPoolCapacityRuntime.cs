@@ -1,11 +1,11 @@
-// 按玩家保存谱面级物件池容量，并与 mai2.ini 的全局值合并。
+﻿// 按玩家保存谱面级物件池容量，并与 mai2.ini 的全局值合并。
 using System;
 using System.Collections.Generic;
 using System.IO;
 using MAI2.Util;
 using Manager;
 
-namespace MineSupport
+namespace NoteFeatureSupport
 {
     internal sealed class ResolvedObjectPoolCapacities
     {

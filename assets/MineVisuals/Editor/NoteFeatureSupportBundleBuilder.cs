@@ -1,19 +1,19 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
 
-public static class MineSupportBundleBuilder
+public static class NoteFeatureSupportBundleBuilder
 {
-    private const string BundleName = "minevisuals";
+    private const string BundleName = "notefeaturevisuals";
     private const string Version = "mine-visual-v1";
 
     public static void Build()
     {
         const string shaderPath = "Assets/MineSpriteEffect.shader";
         const string materialPath = "Assets/MineSpriteMaterial.mat";
-        const string versionPath = "Assets/MineSupportVersion.txt";
+        const string versionPath = "Assets/NoteFeatureSupportVersion.txt";
 
         var shader = AssetDatabase.LoadAssetAtPath<Shader>(shaderPath);
         if (shader == null)
@@ -57,20 +57,20 @@ public static class MineSupportBundleBuilder
         var bundlePath = Path.Combine(outputPath, BundleName);
         var builtBundle = AssetBundle.LoadFromFile(bundlePath);
         if (builtBundle == null)
-            throw new InvalidOperationException("Built MineSupport bundle could not be reopened");
+            throw new InvalidOperationException("Built NoteFeatureSupport bundle could not be reopened");
         try
         {
-            var builtVersion = builtBundle.LoadAsset<TextAsset>("MineSupportVersion");
+            var builtVersion = builtBundle.LoadAsset<TextAsset>("NoteFeatureSupportVersion");
             var builtMaterial = builtBundle.LoadAsset<Material>("MineSpriteMaterial");
             if (builtVersion == null || builtVersion.text != Version || builtMaterial == null || builtMaterial.shader == null)
-                throw new InvalidOperationException("Built MineSupport bundle failed runtime-name validation");
+                throw new InvalidOperationException("Built NoteFeatureSupport bundle failed runtime-name validation");
         }
         finally
         {
             builtBundle.Unload(true);
         }
 
-        Debug.Log("MineSupport bundle built and validated: " + bundlePath);
+        Debug.Log("NoteFeatureSupport bundle built and validated: " + bundlePath);
     }
 
     private static void SetBundleName(string assetPath)

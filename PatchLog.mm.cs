@@ -1,4 +1,4 @@
-// MineSupport.PatchLog — 统一记录 Mine 解析、资源和运行时边界错误。
+﻿// NoteFeatureSupport.PatchLog — 统一记录 Mine 解析、资源和运行时边界错误。
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -8,11 +8,11 @@ using System.IO;
 using System.Text;
 using System.Threading;
 
-namespace MineSupport
+namespace NoteFeatureSupport
 {
     internal static class PatchLog
     {
-        public const string FilePath = "dpMineSupport.log";
+        public const string FilePath = "dpNoteFeatureSupport.log";
 
         private const int MaxBatchSize = 128;
         private static readonly ConcurrentQueue<LogEntry> Queue = new ConcurrentQueue<LogEntry>();
@@ -29,7 +29,7 @@ namespace MineSupport
             WorkerThread = new Thread(WorkerLoop)
             {
                 IsBackground = true,
-                Name = "MineSupport PatchLog Writer"
+                Name = "NoteFeatureSupport PatchLog Writer"
             };
             WorkerThread.Start();
         }

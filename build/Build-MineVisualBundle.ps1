@@ -1,6 +1,6 @@
-param(
+﻿param(
     [string]$UnityPath = "C:\Program Files\Unity\Editor\Unity.exe",
-    [string]$OutputDirectory = "$PSScriptRoot\..\dist\MineSupport"
+    [string]$OutputDirectory = "$PSScriptRoot\..\dist\NoteFeatureSupport"
 )
 
 $ErrorActionPreference = "Stop"
@@ -43,7 +43,7 @@ New-Item -ItemType Directory -Path (Join-Path $projectPath "ProjectSettings") -F
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 
 Copy-Item -LiteralPath (Join-Path $repositoryRoot "assets\MineVisuals\MineSpriteEffect.shader") -Destination $assetsPath
-Copy-Item -LiteralPath (Join-Path $repositoryRoot "assets\MineVisuals\Editor\MineSupportBundleBuilder.cs") -Destination (Join-Path $assetsPath "Editor")
+Copy-Item -LiteralPath (Join-Path $repositoryRoot "assets\MineVisuals\Editor\NoteFeatureSupportBundleBuilder.cs") -Destination (Join-Path $assetsPath "Editor")
 Set-Content -LiteralPath (Join-Path $projectPath "ProjectSettings\ProjectVersion.txt") -Value "m_EditorVersion: 2018.4.7f1" -Encoding UTF8
 
 $env:MINE_BUNDLE_OUTPUT = [System.IO.Path]::GetFullPath($OutputDirectory)
@@ -59,8 +59,8 @@ try {
     )
     Start-Sleep -Milliseconds 1000
 
-    $staleBundle = Join-Path $OutputDirectory "minevisuals"
-    $staleManifest = Join-Path $OutputDirectory "minevisuals.manifest"
+    $staleBundle = Join-Path $OutputDirectory "notefeaturevisuals"
+    $staleManifest = Join-Path $OutputDirectory "notefeaturevisuals.manifest"
     if (Test-Path -LiteralPath $staleBundle) {
         Remove-Item -LiteralPath $staleBundle -Force
     }
@@ -75,13 +75,13 @@ try {
         "-projectPath",
         $projectPath,
         "-executeMethod",
-        "MineSupportBundleBuilder.Build",
+        "NoteFeatureSupportBundleBuilder.Build",
         "-logFile",
         (Join-Path $temporaryRoot "unity-build.log")
     )
     $buildLog = Join-Path $temporaryRoot "unity-build.log"
     $validated = (Test-Path -LiteralPath $staleBundle) -and
-        (Select-String -LiteralPath $buildLog -SimpleMatch "MineSupport bundle built and validated" -Quiet)
+        (Select-String -LiteralPath $buildLog -SimpleMatch "NoteFeatureSupport bundle built and validated" -Quiet)
     if (($null -ne $buildExitCode -and $buildExitCode -ne 0) -or -not $validated) {
         Get-Content -LiteralPath $buildLog -Encoding UTF8
         throw "Unity AssetBundle build failed with exit code $buildExitCode"
@@ -91,7 +91,7 @@ finally {
     Remove-Item Env:MINE_BUNDLE_OUTPUT -ErrorAction SilentlyContinue
 }
 
-$bundlePath = Join-Path $OutputDirectory "minevisuals"
+$bundlePath = Join-Path $OutputDirectory "notefeaturevisuals"
 if (-not (Test-Path -LiteralPath $bundlePath)) {
     throw "Expected AssetBundle was not generated: $bundlePath"
 }

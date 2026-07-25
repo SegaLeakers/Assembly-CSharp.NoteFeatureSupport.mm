@@ -1,6 +1,6 @@
-using System;
+﻿using System;
 
-namespace MineSupport
+namespace NoteFeatureSupport
 {
     internal readonly struct MineTailParseResult
     {

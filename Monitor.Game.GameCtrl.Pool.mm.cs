@@ -1,11 +1,11 @@
-// Monitor.Game.GameCtrl — 按 MineSupport.Setting 补足原版物件池。
+﻿// Monitor.Game.GameCtrl — 按 NoteFeatureSupport.Setting 补足原版物件池。
 #pragma warning disable CS0626
 #pragma warning disable CS0649
 
 using System.Collections.Generic;
 using MAI2.Util;
 using Manager;
-using MineSupport;
+using NoteFeatureSupport;
 using MonoMod;
 using UnityEngine;
 

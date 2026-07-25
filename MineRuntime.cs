@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Mai2.Mai2Cue;
@@ -8,7 +8,7 @@ using Manager;
 using Monitor;
 using UnityEngine;
 
-namespace MineSupport
+namespace NoteFeatureSupport
 {
     internal static class MineRuntime
     {

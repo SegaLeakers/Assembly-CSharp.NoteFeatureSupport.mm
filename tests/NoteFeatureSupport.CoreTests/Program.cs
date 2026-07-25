@@ -1,6 +1,6 @@
-using System;
+﻿using System;
 using System.IO;
-using MineSupport;
+using NoteFeatureSupport;
 
 internal static class Program
 {
@@ -14,12 +14,12 @@ internal static class Program
             TestObjectPoolCapacityCommands();
             if (args.Length == 1)
                 TestObjectPoolCapacityChart(args[0]);
-            Console.WriteLine("MineSupport.CoreTests: PASS");
+            Console.WriteLine("NoteFeatureSupport.CoreTests: PASS");
             return 0;
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine("MineSupport.CoreTests: FAIL");
+            Console.Error.WriteLine("NoteFeatureSupport.CoreTests: FAIL");
             Console.Error.WriteLine(exception.Message);
             return 1;
         }

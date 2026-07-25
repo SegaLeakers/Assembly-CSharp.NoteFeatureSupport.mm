@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -12,7 +12,7 @@ internal static class Program
     {
         if (args.Length < 3)
         {
-            System.Console.Error.WriteLine("Usage: MineSupport.OfflineValidator <target.dll> <output.dll> <patch1.mm.dll> [patch2.mm.dll ...]");
+            System.Console.Error.WriteLine("Usage: NoteFeatureSupport.OfflineValidator <target.dll> <output.dll> <patch1.mm.dll> [patch2.mm.dll ...]");
             return 1;
         }
 
@@ -55,12 +55,12 @@ internal static class Program
             using (var module = ModuleDefinition.ReadModule(output))
                 Validate(module);
 
-            System.Console.WriteLine("MineSupport.OfflineValidator: PASS");
+            System.Console.WriteLine("NoteFeatureSupport.OfflineValidator: PASS");
             return 0;
         }
         catch (Exception exception)
         {
-            System.Console.Error.WriteLine("MineSupport.OfflineValidator: FAIL");
+            System.Console.Error.WriteLine("NoteFeatureSupport.OfflineValidator: FAIL");
             PrintException(exception, string.Empty);
             return 2;
         }
@@ -74,11 +74,11 @@ internal static class Program
         if (monoModReference != null)
             System.Console.WriteLine("[Validator] note: unused MonoMod AssemblyRef retained by Cecil; no Mine type/method references are emitted");
 
-        RequireType(module, "MineSupport.MineRuntime");
-        RequireType(module, "MineSupport.MineVisual");
-        RequireType(module, "MineSupport.PatchLog");
-        var mineTailParser = RequireType(module, "MineSupport.MineTailParser");
-        var mineChartLoader = RequireType(module, "MineSupport.MineChartLoader");
+        RequireType(module, "NoteFeatureSupport.MineRuntime");
+        RequireType(module, "NoteFeatureSupport.MineVisual");
+        RequireType(module, "NoteFeatureSupport.PatchLog");
+        var mineTailParser = RequireType(module, "NoteFeatureSupport.MineTailParser");
+        var mineChartLoader = RequireType(module, "NoteFeatureSupport.MineChartLoader");
         Require(AnyMethodCalls(mineTailParser, "TryParse", "String", "Contains")
                 && AnyMethodCalls(mineTailParser, "TryParse", "String", "Replace"),
             "MineTailParser does not use exact String.Contains/Replace marker handling");
@@ -152,7 +152,7 @@ internal static class Program
         Require(AnyMethodCalls(gameScore, "SetResult", "MineRuntime", "RecordResult"), "GameScoreList.SetResult does not record final outcomes");
         Require(AnyMethodCalls(gameScore, "FinishPlay", "MineRuntime", "EnterNaturalFinish"), "FinishPlay is not marked as a natural result source");
 
-        var mineRuntime = RequireType(module, "MineSupport.MineRuntime");
+        var mineRuntime = RequireType(module, "NoteFeatureSupport.MineRuntime");
         Require(!AllMethods(mineRuntime).Any(method => Calls(method, "GameManager", "set_AutoPlay")), "MineRuntime still mutates global GameManager.AutoPlay");
         Require(!AllMethods(mineRuntime).Any(method => Calls(method, "GameManager", "set_SpecialAP")), "MineRuntime mutates global GameManager.SpecialAP");
         Require(AnyMethodCalls(mineRuntime, "TryConvertResult", "MinePolicyCore", "ResolveTiming"),
@@ -177,11 +177,11 @@ internal static class Program
                 && WritesField(clearTransientState, "resultRuntimeObject"),
             "MineRuntime.ClearTransientState does not reset the complete thread-local result context");
 
-        var mineVisual = RequireType(module, "MineSupport.MineVisual");
+        var mineVisual = RequireType(module, "NoteFeatureSupport.MineVisual");
         var mineVisualResource = module.Resources
             .OfType<EmbeddedResource>()
-            .SingleOrDefault(resource => resource.Name == "MineSupport.MineVisuals");
-        Require(mineVisualResource != null, "embedded MineSupport.MineVisuals resource is missing");
+            .SingleOrDefault(resource => resource.Name == "NoteFeatureSupport.NoteFeatureVisuals");
+        Require(mineVisualResource != null, "embedded NoteFeatureSupport.NoteFeatureVisuals resource is missing");
         var mineVisualBytes = mineVisualResource.GetResourceData();
         Require(mineVisualBytes.Length >= 7
                 && mineVisualBytes[0] == (byte)'U'
