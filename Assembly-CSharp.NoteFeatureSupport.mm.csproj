@@ -21,6 +21,7 @@
 
     <!-- MonoMod 会把该嵌入资源复制到最终 Assembly-CSharp；运行时直接从内存加载。 -->
     <EmbeddedResource Include="dist\NoteFeatureSupport\notefeaturevisuals" LogicalName="NoteFeatureSupport.NoteFeatureVisuals" />
+    <EmbeddedResource Include="assets\SHL\SHL_1.svg" LogicalName="NoteFeatureSupport.SHL_1.svg" />
 
     <!-- 游戏目标程序集：只用于编译期类型解析，运行时由 BepInEx/MonoMod.Loader patch 原程序集。 -->
     <Reference Include="Assembly-CSharp">

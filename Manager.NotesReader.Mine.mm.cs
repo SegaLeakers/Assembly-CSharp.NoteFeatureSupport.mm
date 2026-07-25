@@ -51,6 +51,16 @@ namespace Manager
             return result;
         }
 
+        protected extern SlideType orig_ConvertMirrorSlide(SlideType slide);
+
+        protected SlideType ConvertMirrorSlide(SlideType slide)
+        {
+            if (ShlCommand.IsSlideType(slide))
+                return slide;
+
+            return orig_ConvertMirrorSlide(slide);
+        }
+
         private static void __MineApplyTailInfo(NoteDataList notes, bool hasMine, MineTailInfo tailInfo)
         {
             var mineNote = (patch_NoteData)(object)notes[notes.Count - 1];
@@ -116,6 +126,15 @@ namespace Manager
             tailMap.Clear();
             if (loadType == LoadType.LOAD_FULL)
             {
+                ShlChartError shlError;
+                if (!ShlChartLoader.TryValidate(fileName, records, out shlError))
+                {
+                    PatchLog.Error(shlError.ToString());
+                    MineRuntime.ClearTransientState();
+                    init(_playerID);
+                    return false;
+                }
+
                 bool hasMine;
                 MineChartError chartError;
                 if (!MineChartLoader.TryPrepare(fileName, records, tailMap, out hasMine, out chartError))

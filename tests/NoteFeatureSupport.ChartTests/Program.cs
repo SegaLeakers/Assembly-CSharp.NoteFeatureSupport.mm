@@ -15,6 +15,7 @@ internal static class Program
             TestInvalidLocations();
             TestContainsTails();
             TestConnectedSlideOwnership();
+            TestShlCommandContract();
             if (args.Length == 1)
                 TestChartFile(args[0]);
             System.Console.WriteLine("NoteFeatureSupport.ChartTests: PASS");
@@ -150,6 +151,36 @@ internal static class Program
         var orphan = CreateNote(NotesTypeID.Def.ConnectSlide, true, 7, "!m");
         Require(!MineChartLoader.TryNormalizeSlideChains("orphan.ma2", new NoteDataList { orphan }, out error),
             "orphan Mine ConnectSlide was accepted");
+    }
+
+    private static void TestShlCommandContract()
+    {
+        var expectedNames = new[] { "SHL", "NMSHL", "BRSHL", "EXSHL", "BXSHL", "CNSHL" };
+        for (var i = 0; i < expectedNames.Length; i++)
+        {
+            var record = (Ma2fileRecordID.Def)(ShlCommand.ShlRecordValue + i);
+            Require(ShlCommand.IsRecord(record), expectedNames[i] + " record value was not recognized");
+            Require(ShlCommand.GetRecordName(record) == expectedNames[i], expectedNames[i] + " record name mismatch");
+        }
+
+        Require(!ShlCommand.IsRecord((Ma2fileRecordID.Def)(ShlCommand.ShlRecordValue - 1)),
+            "record before SHL range was accepted");
+        Require(!ShlCommand.IsRecord((Ma2fileRecordID.Def)ShlCommand.RecordEndValue),
+            "SHL End sentinel was accepted as a record");
+        Require(ShlCommand.IsSlideType((SlideType)ShlCommand.SlideTypeValue), "Slide_SHL value was not recognized");
+        Require(!ShlCommand.IsSlideType(SlideType.Slide_Fan), "Slide_Fan was recognized as Slide_SHL");
+
+        int start;
+        int end;
+        string reason;
+        Require(ShlCommand.TryValidatePositions("0", "0", out start, out end, out reason),
+            "equal SHL positions were rejected: " + reason);
+        Require(!ShlCommand.TryValidatePositions("0", "3", out start, out end, out reason)
+                && reason.Contains("start == end"),
+            "different SHL positions were accepted");
+        Require(!ShlCommand.TryValidatePositions("A", "0", out start, out end, out reason)
+                && reason.Contains("integers"),
+            "non-integer SHL position was accepted");
     }
 
     private static patch_NoteData CreateNote(NotesTypeID.Def type, bool isMine, int ordinal, string tail)
