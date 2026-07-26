@@ -15,6 +15,11 @@ namespace Monitor
             orig_Initialize(note);
             MineRuntime.BindRuntime(this, note, MonitorId, NoteIndex);
             MineRuntime.ApplyVisual(this, MineRuntime.IsMine(this), ExObj);
+            if (ForceYellowRuntime.IsForceYellow(note))
+            {
+                SetEach(true);
+                EachFlag = note.isEach;
+            }
         }
 
         public extern void orig_Execute();

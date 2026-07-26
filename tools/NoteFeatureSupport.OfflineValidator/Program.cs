@@ -77,45 +77,58 @@ internal static class Program
 
         RequireType(module, "NoteFeatureSupport.MineRuntime");
         RequireType(module, "NoteFeatureSupport.MineVisual");
+        RequireType(module, "NoteFeatureSupport.ForceYellowRuntime");
         RequireType(module, "NoteFeatureSupport.PatchLog");
         ValidateShl(module);
-        var mineTailParser = RequireType(module, "NoteFeatureSupport.MineTailParser");
+        var noteModifierTailParser = RequireType(module, "NoteFeatureSupport.NoteModifierTailParser");
+        var noteModifierChartLoader = RequireType(module, "NoteFeatureSupport.NoteModifierChartLoader");
         var mineChartLoader = RequireType(module, "NoteFeatureSupport.MineChartLoader");
-        Require(AnyMethodCalls(mineTailParser, "TryParse", "String", "Contains")
-                && AnyMethodCalls(mineTailParser, "TryParse", "String", "Replace"),
-            "MineTailParser does not use exact String.Contains/Replace marker handling");
-        Require(AnyMethodCalls(mineChartLoader, "TryPrepare", "String", "Contains"),
-            "MineChartLoader does not use String.Contains for Mine detection");
+        Require(AnyMethodCalls(noteModifierTailParser, "MatchesMarker", "String", "CompareOrdinal")
+                && AnyMethodCalls(noteModifierTailParser, "TryParse", "StringBuilder", "Append"),
+            "NoteModifierTailParser does not perform exact single-pass private marker parsing");
+        Require(AnyMethodCalls(noteModifierChartLoader, "TryPrepare", "NoteModifierTailParser", "TryParse"),
+            "NoteModifierChartLoader does not use the unified private tail parser");
 
         var noteData = RequireType(module, "Manager.NoteData");
         Require(noteData.Fields.Any(field => field.Name == "isMine"), "NoteData.isMine is missing");
         Require(noteData.Fields.Any(field => field.Name == "mineRecordOrdinal"), "NoteData.mineRecordOrdinal is missing");
         Require(noteData.Fields.Any(field => field.Name == "mineRawTail"), "NoteData.mineRawTail is missing");
+        Require(noteData.Fields.Any(field => field.Name == "isForceYellow"), "NoteData.isForceYellow is missing");
+        Require(noteData.Fields.Any(field => field.Name == "isForceYellowMovingStar"), "NoteData.isForceYellowMovingStar is missing");
+        Require(noteData.Fields.Any(field => field.Name == "sourceRecordOrdinal"), "NoteData.sourceRecordOrdinal is missing");
+        Require(noteData.Fields.Any(field => field.Name == "sourceRawTail"), "NoteData.sourceRawTail is missing");
 
         var notesReader = RequireType(module, "Manager.NotesReader");
-        var mineTailMap = notesReader.Fields.SingleOrDefault(field => field.Name == "mineTailMap");
-        Require(mineTailMap != null, "NotesReader.mineTailMap is missing");
-        var getMineTailMap = notesReader.Methods.SingleOrDefault(method => method.Name == "__MineGetTailMap");
-        Require(getMineTailMap != null
-                && Calls(getMineTailMap, "MineChartLoader", "CreateTailMap")
-                && WritesField(getMineTailMap, "mineTailMap"),
-            "NotesReader.__MineGetTailMap does not lazily initialize mineTailMap");
-        Require(AnyMethodCalls(notesReader, "loadMa2Main", null, "__MineGetTailMap")
-                && AnyMethodCalls(notesReader, "loadNote", null, "__MineGetTailMap"),
-            "NotesReader Mine wrappers do not initialize mineTailMap before use");
-        Require(!ReadsField(notesReader.Methods.Single(method => method.Name == "loadMa2Main"), "mineTailMap")
-                && !ReadsField(notesReader.Methods.Single(method => method.Name == "loadNote"), "mineTailMap"),
-            "NotesReader Mine wrappers still read mineTailMap directly");
-        var applyTailInfo = notesReader.Methods.SingleOrDefault(method => method.Name == "__MineApplyTailInfo");
+        var modifierTailMap = notesReader.Fields.SingleOrDefault(field => field.Name == "noteModifierTailMap");
+        Require(modifierTailMap != null, "NotesReader.noteModifierTailMap is missing");
+        var getModifierTailMap = notesReader.Methods.SingleOrDefault(method => method.Name == "__NoteModifierGetTailMap");
+        Require(getModifierTailMap != null
+                && Calls(getModifierTailMap, "NoteModifierChartLoader", "CreateTailMap")
+                && WritesField(getModifierTailMap, "noteModifierTailMap"),
+            "NotesReader.__NoteModifierGetTailMap does not lazily initialize noteModifierTailMap");
+        Require(AnyMethodCalls(notesReader, "loadMa2Main", null, "__NoteModifierGetTailMap")
+                && AnyMethodCalls(notesReader, "loadNote", null, "__NoteModifierGetTailMap"),
+            "NotesReader modifier wrappers do not initialize noteModifierTailMap before use");
+        Require(!ReadsField(notesReader.Methods.Single(method => method.Name == "loadMa2Main"), "noteModifierTailMap")
+                && !ReadsField(notesReader.Methods.Single(method => method.Name == "loadNote"), "noteModifierTailMap"),
+            "NotesReader modifier wrappers still read noteModifierTailMap directly");
+        var applyTailInfo = notesReader.Methods.SingleOrDefault(method => method.Name == "__NoteModifierApplyTailInfo");
         Require(applyTailInfo != null
                 && WritesField(applyTailInfo, "isMine")
                 && WritesField(applyTailInfo, "mineRecordOrdinal")
                 && WritesField(applyTailInfo, "mineRawTail")
-                && AnyMethodCalls(notesReader, "loadNote", null, "__MineApplyTailInfo"),
-            "loadNote does not overwrite all Mine metadata on every loaded note");
-        Require(AnyMethodCalls(notesReader, "loadMa2Main", "MineChartLoader", "TryPrepare"), "loadMa2Main does not validate Mine tails");
+                && WritesField(applyTailInfo, "isForceYellow")
+                && WritesField(applyTailInfo, "isForceYellowMovingStar")
+                && WritesField(applyTailInfo, "sourceRecordOrdinal")
+                && WritesField(applyTailInfo, "sourceRawTail")
+                && AnyMethodCalls(notesReader, "loadNote", null, "__NoteModifierApplyTailInfo"),
+            "loadNote does not overwrite all private modifier metadata on every loaded note");
+        Require(AnyMethodCalls(notesReader, "loadMa2Main", "NoteModifierChartLoader", "TryPrepare"),
+            "loadMa2Main does not validate private note modifier tails");
         Require(AnyMethodCalls(notesReader, "loadMa2Main", "MineVisual", "EnsureAvailable"), "loadMa2Main does not validate Mine resources");
         Require(AnyMethodCalls(notesReader, "loadMa2Main", "MineChartLoader", "TryNormalizeSlideChains"), "loadMa2Main does not validate Slide chains");
+        Require(AnyMethodCalls(notesReader, "loadMa2Main", "NoteModifierChartLoader", "TryValidateAndNormalizeYellow"),
+            "loadMa2Main does not validate and normalize Force Yellow chains");
         Require(AnyMethodCalls(notesReader, "calcEach", null, "orig_calcEach"), "calcEach wrapper does not call the original Each builder");
         Require(AnyMethodCalls(notesReader, "loadNote", null, "set_Item"), "loadNote does not sanitize the MA2 tail before original parsing");
         Require(AllMethods(notesReader).Any(method => Calls(method, null, "__SoflanLoadNote")), "Soflan loadNote hook is missing from the Mine patch chain");
@@ -206,10 +219,32 @@ internal static class Program
                 && AnyMethodCalls(mineVisual, "Restore", "GameObject", "SetActive"),
             "MineVisual does not suppress and restore the EX overlay active state");
 
+        var yellowNoteTypes = new[]
+        {
+            "Monitor.TapNote",
+            "Monitor.TouchNoteC",
+            "Monitor.TouchHoldC",
+            "Monitor.StarNote"
+        };
+        for (var i = 0; i < yellowNoteTypes.Length; i++)
+        {
+            var type = RequireType(module, yellowNoteTypes[i]);
+            Require(AnyMethodCalls(type, "Initialize", "ForceYellowRuntime", "IsForceYellow")
+                    && type.Methods.Where(method => method.Name == "Initialize").Any(method => WritesField(method, "EachFlag")),
+                yellowNoteTypes[i] + ".Initialize does not apply Yellow appearance while restoring logical EachFlag");
+        }
+
         var slideRoot = RequireType(module, "Monitor.SlideRoot");
         Require(slideRoot.Fields.Count(field => field.Name == "_hitIndex") == 1
-                && slideRoot.Fields.Count(field => field.Name == "_hitAreaList") == 1,
-            "SlideRoot Mine shadow fields were duplicated instead of relinked to target fields");
+                && slideRoot.Fields.Count(field => field.Name == "_hitAreaList") == 1
+                && slideRoot.Fields.Count(field => field.Name == "_spriteRenders") == 1
+                && slideRoot.Fields.Count(field => field.Name == "_slideVecListList") == 1,
+            "SlideRoot patch shadow fields were duplicated instead of relinked to target fields");
+        Require(AnyMethodCalls(slideRoot, "__ApplyForceYellowAppearance", "ForceYellowRuntime", "IsForceYellow")
+                && AnyMethodCalls(slideRoot, "__ApplyForceYellowAppearance", "ForceYellowRuntime", "IsForceYellowMovingStar")
+                && AnyMethodCalls(slideRoot, "__ApplyForceYellowAppearance", "GameNoteImageContainer", "get_EachSlide")
+                && AnyMethodCalls(slideRoot, "Initialize", "SlideRoot", "__ApplyForceYellowAppearance"),
+            "SlideRoot does not independently map moving-star and per-segment Yellow appearance");
         Require(AnyMethodCalls(slideRoot, "UpdateBreakEffect", "MineRuntime", "IsMine"),
             "SlideRoot.UpdateBreakEffect does not suppress Mine break flashing");
         Require(AnyMethodCalls(slideRoot, "NoteCheck", "MineRuntime", "ObserveRequiredCompletion")
@@ -218,8 +253,15 @@ internal static class Program
 
         var slideFan = RequireType(module, "Monitor.SlideFan");
         Require(slideFan.Fields.Count(field => field.Name == "_hitIndex") == 1
-                && slideFan.Fields.Count(field => field.Name == "_hitAreaList") == 1,
-            "SlideFan Mine shadow fields were duplicated instead of relinked to target fields");
+                && slideFan.Fields.Count(field => field.Name == "_hitAreaList") == 1
+                && slideFan.Fields.Count(field => field.Name == "_laneColor") == 1
+                && slideFan.Fields.Count(field => field.Name == "_defaultColor") == 1
+                && slideFan.Fields.Count(field => field.Name == "_spriteLines") == 1,
+            "SlideFan patch shadow fields were duplicated instead of relinked to target fields");
+        Require(AnyMethodCalls(slideFan, "__ApplyForceYellowAppearance", "ForceYellowRuntime", "IsForceYellow")
+                && AnyMethodCalls(slideFan, "__ApplyForceYellowAppearance", "ForceYellowRuntime", "IsForceYellowMovingStar")
+                && AnyMethodCalls(slideFan, "Initialize", "SlideFan", "__ApplyForceYellowAppearance"),
+            "SlideFan does not independently map moving-star and path Yellow appearance");
         Require(AnyMethodCalls(slideFan, "NoteCheck", "MineRuntime", "ObserveRequiredCompletion")
                 && AnyMethodCalls(slideFan, "NoteCheck", "MineRuntime", "ObserveCompletion"),
             "SlideFan.NoteCheck does not track final-region ownership");
@@ -249,6 +291,10 @@ internal static class Program
             "NoteBase.SetJudgeObject does not bind Mine runtime state after initialization");
         Require(AnyMethodCalls(noteBase, "SetJudgeObject", "MineRuntime", "ApplyVisual"),
             "NoteBase.SetJudgeObject does not apply the final Mine visual state");
+        Require(AnyMethodCalls(noteBase, "SetJudgeObject", "ForceYellowRuntime", "FindNote")
+                && AnyMethodCalls(noteBase, "SetJudgeObject", "ForceYellowRuntime", "IsForceYellow")
+                && noteBase.Methods.Where(method => method.Name == "SetJudgeObject").Any(method => WritesField(method, "EachFlag")),
+            "NoteBase.SetJudgeObject does not restore Yellow appearance after later Initialize wrappers");
         Require(AnyMethodCalls(noteBase, "EndNote", "NoteBase", "__MineEndNote"),
             "NoteBase.EndNote is not composed with the Mine result/feedback lifecycle after Soflan patching");
 

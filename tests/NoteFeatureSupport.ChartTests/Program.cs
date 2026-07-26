@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Manager;
 using NoteFeatureSupport;
@@ -13,8 +14,9 @@ internal static class Program
         {
             TestValidRecords();
             TestInvalidLocations();
-            TestContainsTails();
+            TestStrictPrivateTails();
             TestConnectedSlideOwnership();
+            TestYellowSlideSemantics();
             TestShlCommandContract();
             if (args.Length == 1)
                 TestChartFile(args[0]);
@@ -53,13 +55,23 @@ internal static class Program
         }
 
         var recordList = new MA2RecordList(records);
-        var map = MineChartLoader.CreateTailMap();
+        var map = NoteModifierChartLoader.CreateTailMap();
         bool hasMine;
-        MineChartError error;
-        Require(MineChartLoader.TryPrepare(path, recordList, map, out hasMine, out error), error?.ToString());
+        bool hasForceYellow;
+        NoteModifierChartError error;
+        Require(NoteModifierChartLoader.TryPrepare(
+                path,
+                recordList,
+                map,
+                out hasMine,
+                out hasForceYellow,
+                out error),
+            error?.ToString());
         Require(hasMine, "generated chart did not contain Mine records");
-        Require(map.Count == expectedMineCount,
-            $"generated chart Mine count mismatch: expected {expectedMineCount}, actual {map.Count}");
+        Require(!hasForceYellow, "generated Mine chart unexpectedly contained Force Yellow");
+        var actualMineCount = map.Values.Count(info => info.IsMine);
+        Require(actualMineCount == expectedMineCount,
+            $"generated chart Mine count mismatch: expected {expectedMineCount}, actual {actualMineCount}");
         for (var i = 0; i < records.Count; i++)
         {
             var record = records[i];
@@ -79,22 +91,36 @@ internal static class Program
             "NMHLD\t0\t24\t1\t96\t!m#12",
             "NMTTP\t0\t48\t2\tB\t0\tM1\t#12F600!m",
             "NMTHO\t0\t72\t3\t96\tB\t0\tM1\t!m#F600",
-            "NMSTR\t1\t0\t4\t!m",
-            "NMSI_\t1\t0\t4\t96\t384\t6\t!m#12F600",
-            "NMTAP\t1\t24\t5\t#1!m!y",
-            "NMTAP\t1\t48\t6\t!y!m#1",
+            "NMSTR\t1\t0\t4\t!y",
+            "NMSI_\t1\t0\t4\t96\t384\t6\t!yh#12F600",
+            "CNSI_\t1\t480\t6\t0\t192\t0\t#1!y",
+            "NMTAP\t1\t48\t6\t!y#1",
             "NMTAP\t2\t0\t0");
 
-        var map = MineChartLoader.CreateTailMap();
+        var map = NoteModifierChartLoader.CreateTailMap();
         bool hasMine;
-        MineChartError error;
-        Require(MineChartLoader.TryPrepare("valid.ma2", records, map, out hasMine, out error), error?.ToString());
+        bool hasForceYellow;
+        NoteModifierChartError error;
+        Require(NoteModifierChartLoader.TryPrepare(
+                "valid.ma2",
+                records,
+                map,
+                out hasMine,
+                out hasForceYellow,
+                out error),
+            error?.ToString());
         Require(hasMine, "valid chart did not report Mine notes");
-        Require(map.Count == 8, "valid chart Mine count mismatch");
+        Require(hasForceYellow, "valid chart did not report Force Yellow notes");
+        Require(map.Count == records.Count, "note source ordinal map count mismatch");
         Require(map[records[2]].SanitizedTail == "#12F600", "Soflan tail was not preserved");
         Require(map[records[5]].RecordOrdinal == 6, "record ordinal mismatch");
-        Require(map[records[6]].SanitizedTail == "#1!y", "suffix modifier was not preserved");
-        Require(map[records[7]].SanitizedTail == "!y#1", "prefix modifier was not preserved");
+        Require(map[records[4]].IsForceYellow, "star-head !y was not mapped");
+        Require(map[records[5]].IsForceYellowMovingStar && map[records[5]].SanitizedTail == "#12F600",
+            "slide-root !yh was not mapped");
+        Require(map[records[6]].IsForceYellow && map[records[6]].SanitizedTail == "#1",
+            "connected-segment !y was not mapped");
+        Require(!map[records[8]].HasPrivateModifier && map[records[8]].RecordOrdinal == 9,
+            "ordinary note source metadata was not retained");
     }
 
     private static void TestInvalidLocations()
@@ -104,25 +130,35 @@ internal static class Program
         AssertRejected("BPM\t0\t0\t120\t!m", "only valid on MA2 note records");
     }
 
-    private static void TestContainsTails()
+    private static void TestStrictPrivateTails()
     {
         var records = CreateRecords(
-            "NMTAP\t0\t0\t0\t!m!m",
             "NMTAP\t0\t24\t1\t!m##12",
             "NMTAP\t0\t48\t2\t!m#12F0",
-            "NMTAP\t0\t72\t3\tabc!m",
-            "NMTAP\t1\t0\t4\t!M");
-        var map = MineChartLoader.CreateTailMap();
+            "NMTAP\t0\t72\t3\tabc!m");
+        var map = NoteModifierChartLoader.CreateTailMap();
         bool hasMine;
-        MineChartError error;
-        Require(MineChartLoader.TryPrepare("contains.ma2", records, map, out hasMine, out error), error?.ToString());
-        Require(hasMine, "Contains-based chart did not report Mine notes");
-        Require(map.Count == 4, "Contains-based Mine count mismatch");
-        Require(map[records[0]].SanitizedTail == string.Empty, "duplicate !m was not fully removed");
-        Require(map[records[1]].SanitizedTail == "##12", "non-Mine modifiers were changed");
-        Require(map[records[2]].SanitizedTail == "#12F0", "Soflan validation leaked into Mine parsing");
-        Require(map[records[3]].SanitizedTail == "abc", "embedded !m was not removed");
-        Require(!map.ContainsKey(records[4]), "uppercase !M was treated as Mine");
+        bool hasForceYellow;
+        NoteModifierChartError error;
+        Require(NoteModifierChartLoader.TryPrepare(
+                "opaque-tail.ma2",
+                records,
+                map,
+                out hasMine,
+                out hasForceYellow,
+                out error),
+            error?.ToString());
+        Require(hasMine && !hasForceYellow, "opaque-tail chart modifier summary mismatch");
+        Require(map[records[0]].SanitizedTail == "##12", "opaque ## tail was changed");
+        Require(map[records[1]].SanitizedTail == "#12F0", "Soflan validation leaked into modifier parsing");
+        Require(map[records[2]].SanitizedTail == "abc", "embedded !m was not removed");
+
+        AssertRejected("NMTAP\t0\t0\t0\t!m!m", "duplicate !m");
+        AssertRejected("NMTAP\t0\t0\t0\t!y!y", "duplicate !y");
+        AssertRejected("NMSI_\t0\t0\t0\t96\t384\t2\t!yh!yh", "duplicate !yh");
+        AssertRejected("NMTAP\t0\t0\t0\t!m!y", "cannot coexist");
+        AssertRejected("NMTAP\t0\t0\t0\t!M", "unknown or malformed");
+        AssertRejected("NMTAP\t0\t0\t0\t!z", "unknown or malformed");
     }
 
     private static void TestConnectedSlideOwnership()
@@ -151,6 +187,145 @@ internal static class Program
         var orphan = CreateNote(NotesTypeID.Def.ConnectSlide, true, 7, "!m");
         Require(!MineChartLoader.TryNormalizeSlideChains("orphan.ma2", new NoteDataList { orphan }, out error),
             "orphan Mine ConnectSlide was accepted");
+    }
+
+    private static void TestYellowSlideSemantics()
+    {
+        var head = CreateYellowNote(NotesTypeID.Def.Star, false, true, false, 1, "!y");
+        var root = CreateYellowNote(NotesTypeID.Def.Slide, false, false, true, 2, "!yh");
+        var connect = CreateYellowNote(NotesTypeID.Def.ConnectSlide, false, true, false, 3, "!y");
+        head.child.Add(root);
+        root.parent = head;
+        root.child.Add(connect);
+        connect.parent = head;
+
+        List<NoteModifierChartWarning> warnings;
+        NoteModifierChartError error;
+        Require(NoteModifierChartLoader.TryValidateAndNormalizeYellow(
+                "valid-yellow.ma2",
+                new NoteDataList { head, root, connect },
+                out warnings,
+                out error),
+            "valid connected Yellow Slide was rejected: " + error);
+        Require(warnings.Count == 0, "valid explicit !yh emitted a legacy warning");
+
+        var sharedHead = CreateYellowNote(NotesTypeID.Def.Star, false, true, false, 10, "!y");
+        var visibleBranch = CreateYellowNote(NotesTypeID.Def.Slide, false, false, true, 11, "!yh");
+        var breakBranch = CreateYellowNote(NotesTypeID.Def.BreakSlide, false, false, false, 12, string.Empty);
+        sharedHead.child.Add(visibleBranch);
+        sharedHead.child.Add(breakBranch);
+        visibleBranch.parent = sharedHead;
+        breakBranch.parent = sharedHead;
+        Require(NoteModifierChartLoader.TryValidateAndNormalizeYellow(
+                "same-head.ma2",
+                new NoteDataList { sharedHead, visibleBranch, breakBranch },
+                out warnings,
+                out error),
+            "independent same-head Break branch was rejected: " + error);
+
+        var legacyHead = CreateYellowNote(NotesTypeID.Def.Star, false, true, false, 20, "!y");
+        var legacyRoot = CreateYellowNote(NotesTypeID.Def.Slide, false, false, false, 21, string.Empty);
+        var legacySecondRoot = CreateYellowNote(NotesTypeID.Def.Slide, false, false, false, 22, string.Empty);
+        legacyHead.child.Add(legacyRoot);
+        legacyHead.child.Add(legacySecondRoot);
+        legacyRoot.parent = legacyHead;
+        legacySecondRoot.parent = legacyHead;
+        Require(NoteModifierChartLoader.TryValidateAndNormalizeYellow(
+                "legacy.ma2",
+                new NoteDataList { legacyHead, legacyRoot, legacySecondRoot },
+                out warnings,
+                out error),
+            "legacy visible Yellow branch was rejected: " + error);
+        Require(warnings.Count == 1
+                && legacyRoot.isForceYellowMovingStar
+                && !legacySecondRoot.isForceYellowMovingStar,
+            "legacy Yellow compatibility did not infer only the first visible branch");
+
+        var ordinarySharedHead = CreateYellowNote(NotesTypeID.Def.Star, false, false, false, 23, string.Empty);
+        var ordinaryVisibleRoot = CreateYellowNote(NotesTypeID.Def.Slide, false, false, false, 24, string.Empty);
+        var yellowSecondRoot = CreateYellowNote(NotesTypeID.Def.Slide, false, false, true, 25, "!yh");
+        ordinarySharedHead.child.Add(ordinaryVisibleRoot);
+        ordinarySharedHead.child.Add(yellowSecondRoot);
+        ordinaryVisibleRoot.parent = ordinarySharedHead;
+        yellowSecondRoot.parent = ordinarySharedHead;
+        Require(NoteModifierChartLoader.TryValidateAndNormalizeYellow(
+                "same-head-yellow.ma2",
+                new NoteDataList { ordinarySharedHead, ordinaryVisibleRoot, yellowSecondRoot },
+                out warnings,
+                out error),
+            "branch-local Yellow on a secondary same-head branch was rejected: " + error);
+        Require(warnings.Count == 0 && yellowSecondRoot.isForceYellowMovingStar,
+            "secondary same-head branch did not retain its independent !yh state");
+
+        var naturalHead = CreateYellowNote(NotesTypeID.Def.Star, false, true, false, 30, "!y");
+        naturalHead.isEach = true;
+        var naturalRoot = CreateYellowNote(NotesTypeID.Def.Slide, false, true, true, 31, "!yh!y");
+        naturalHead.child.Add(naturalRoot);
+        naturalRoot.parent = naturalHead;
+        var naturalTap = CreateYellowNote(NotesTypeID.Def.Tap, false, true, false, 32, "!y");
+        naturalTap.isEach = true;
+        Require(NoteModifierChartLoader.TryValidateAndNormalizeYellow(
+                "natural-each.ma2",
+                new NoteDataList { naturalHead, naturalRoot, naturalTap },
+                out warnings,
+                out error),
+            "natural EACH Yellow normalization was rejected: " + error);
+        Require(!naturalHead.isForceYellow && !naturalRoot.isForceYellowMovingStar && !naturalTap.isForceYellow,
+            "natural EACH did not clear head/moving-star Force Yellow state");
+        Require(naturalRoot.isForceYellow, "natural EACH incorrectly cleared Slide path Yellow");
+
+        var missingHeadFlag = CreateYellowNote(NotesTypeID.Def.Star, false, false, false, 40, string.Empty);
+        var unexpectedMoving = CreateYellowNote(NotesTypeID.Def.Slide, false, false, true, 41, "!yh");
+        missingHeadFlag.child.Add(unexpectedMoving);
+        unexpectedMoving.parent = missingHeadFlag;
+        Require(!NoteModifierChartLoader.TryValidateAndNormalizeYellow(
+                "mismatch.ma2",
+                new NoteDataList { missingHeadFlag, unexpectedMoving },
+                out warnings,
+                out error)
+                && error.Reason.Contains("has no !y"),
+            "first visible branch !yh without head !y was accepted");
+
+        var invalidTapMoving = CreateYellowNote(NotesTypeID.Def.Tap, false, false, true, 42, "!yh");
+        Require(!NoteModifierChartLoader.TryValidateAndNormalizeYellow(
+                "tap-moving-star.ma2",
+                new NoteDataList { invalidTapMoving },
+                out warnings,
+                out error)
+                && error.Reason.Contains("root Slide body"),
+            "Tap !yh was accepted");
+
+        var ordinaryRoot = CreateYellowNote(NotesTypeID.Def.Slide, false, false, false, 43, string.Empty);
+        var invalidConnectMoving = CreateYellowNote(NotesTypeID.Def.ConnectSlide, false, false, true, 44, "!yh");
+        ordinaryRoot.child.Add(invalidConnectMoving);
+        Require(!NoteModifierChartLoader.TryValidateAndNormalizeYellow(
+                "connect-moving-star.ma2",
+                new NoteDataList { ordinaryRoot, invalidConnectMoving },
+                out warnings,
+                out error)
+                && error.Reason.Contains("root Slide body"),
+            "ConnectSlide !yh was accepted");
+
+        var mineRoot = CreateYellowNote(NotesTypeID.Def.Slide, true, false, false, 50, "!m");
+        var yellowConnect = CreateYellowNote(NotesTypeID.Def.ConnectSlide, true, true, false, 51, "!m!y");
+        mineRoot.child.Add(yellowConnect);
+        yellowConnect.parent = null;
+        Require(!NoteModifierChartLoader.TryValidateAndNormalizeYellow(
+                "branch-conflict.ma2",
+                new NoteDataList { mineRoot, yellowConnect },
+                out warnings,
+                out error)
+                && error.Reason.Contains("Mine"),
+            "Mine/Yellow Slide branch conflict was accepted");
+
+        var orphan = CreateYellowNote(NotesTypeID.Def.ConnectSlide, false, true, false, 60, "!y");
+        Require(!NoteModifierChartLoader.TryValidateAndNormalizeYellow(
+                "orphan-yellow.ma2",
+                new NoteDataList { orphan },
+                out warnings,
+                out error)
+                && error.Reason.Contains("no owning Slide chain"),
+            "orphan Yellow ConnectSlide was accepted");
     }
 
     private static void TestShlCommandContract()
@@ -190,17 +365,41 @@ internal static class Program
             type = new NotesTypeID(type),
             isMine = isMine,
             mineRecordOrdinal = ordinal,
-            mineRawTail = tail
+            mineRawTail = tail,
+            sourceRecordOrdinal = ordinal,
+            sourceRawTail = tail
         };
+    }
+
+    private static patch_NoteData CreateYellowNote(
+        NotesTypeID.Def type,
+        bool isMine,
+        bool isForceYellow,
+        bool isForceYellowMovingStar,
+        int ordinal,
+        string tail)
+    {
+        var note = CreateNote(type, isMine, ordinal, tail);
+        note.isForceYellow = isForceYellow;
+        note.isForceYellowMovingStar = isForceYellowMovingStar;
+        return note;
     }
 
     private static void AssertRejected(string line, string expectedReasonFragment)
     {
         var records = CreateRecords(line);
-        var map = MineChartLoader.CreateTailMap();
+        var map = NoteModifierChartLoader.CreateTailMap();
         bool hasMine;
-        MineChartError error;
-        Require(!MineChartLoader.TryPrepare("invalid.ma2", records, map, out hasMine, out error), line + " was accepted");
+        bool hasForceYellow;
+        NoteModifierChartError error;
+        Require(!NoteModifierChartLoader.TryPrepare(
+                "invalid.ma2",
+                records,
+                map,
+                out hasMine,
+                out hasForceYellow,
+                out error),
+            line + " was accepted");
         Require(error != null, line + " did not return an error");
         Require(error.RecordOrdinal == 1, line + " returned the wrong record ordinal");
         Require(error.Reason.IndexOf(expectedReasonFragment, StringComparison.OrdinalIgnoreCase) >= 0,
@@ -234,6 +433,10 @@ namespace Manager
         public bool isMine;
         public int mineRecordOrdinal;
         public string mineRawTail;
+        public bool isForceYellow;
+        public bool isForceYellowMovingStar;
+        public int sourceRecordOrdinal;
+        public string sourceRawTail;
     }
 }
 

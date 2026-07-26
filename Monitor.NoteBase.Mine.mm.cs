@@ -23,6 +23,12 @@ namespace Monitor
             orig_SetJudgeObject(judgeGrade, judgeEffect);
             MineRuntime.BindRuntimeFromIndex(this, MonitorId, NoteIndex);
             MineRuntime.ApplyVisual(this, MineRuntime.IsMine(this), ExObj);
+            var note = ForceYellowRuntime.FindNote(MonitorId, NoteIndex);
+            if (ForceYellowRuntime.IsForceYellow(note))
+            {
+                SetEach(true);
+                EachFlag = note.isEach;
+            }
         }
 
         public extern void orig_Initialize(NoteData note);

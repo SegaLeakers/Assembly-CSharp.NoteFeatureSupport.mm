@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using Manager;
 using NoteFeatureSupport;
+using UnityEngine;
 
 namespace Monitor
 {
@@ -11,6 +12,12 @@ namespace Monitor
 
         private readonly int[] _hitIndex;
 
+        private Color[] _laneColor;
+
+        private Color _defaultColor;
+
+        private SpriteRenderer[] _spriteLines;
+
         public extern void orig_Initialize(NoteData note);
 
         public void Initialize(NoteData note)
@@ -19,6 +26,26 @@ namespace Monitor
             orig_Initialize(note);
             MineRuntime.BindRuntime(this, note, MonitorId, NoteIndex);
             MineRuntime.ApplyVisual(this, MineRuntime.IsMine(this));
+            __ApplyForceYellowAppearance(note);
+        }
+
+        private void __ApplyForceYellowAppearance(NoteData note)
+        {
+            if (note == null || BreakFlag || !ForceYellowRuntime.HasAny(note))
+                return;
+
+            var movingStarYellow = note.isEach || ForceYellowRuntime.IsForceYellowMovingStar(note);
+            SetEach(movingStarYellow);
+            EachFlag = note.isEach;
+
+            var pathYellow = note.isEach || ForceYellowRuntime.IsForceYellow(note);
+            _defaultColor = _laneColor[pathYellow ? 1 : 0];
+            for (var i = 0; i < _spriteLines.Length; i++)
+            {
+                var color = _defaultColor;
+                color.a = _spriteLines[i].color.a;
+                _spriteLines[i].color = color;
+            }
         }
 
         protected extern void orig_NoteCheck();

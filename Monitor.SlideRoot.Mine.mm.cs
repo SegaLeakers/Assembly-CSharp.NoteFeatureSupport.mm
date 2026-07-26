@@ -1,7 +1,10 @@
 ﻿#pragma warning disable CS0626, CS0649
 using System.Collections.Generic;
+using MAI2.Util;
 using Manager;
 using NoteFeatureSupport;
+using Process;
+using UnityEngine;
 
 namespace Monitor
 {
@@ -11,6 +14,10 @@ namespace Monitor
 
         private int _hitIndex;
 
+        private List<SpriteRenderer> _spriteRenders;
+
+        private List<List<Vector4>> _slideVecListList;
+
         public extern void orig_Initialize(NoteData note);
 
         public void Initialize(NoteData note)
@@ -19,7 +26,62 @@ namespace Monitor
             orig_Initialize(note);
             MineRuntime.BindRuntime(this, note, MonitorId, NoteIndex);
             if (GetType() == typeof(SlideRoot))
+            {
                 MineRuntime.ApplyVisual(this, MineRuntime.IsMine(this));
+                __ApplyForceYellowAppearance(note);
+            }
+        }
+
+        private void __ApplyForceYellowAppearance(NoteData note)
+        {
+            if (note == null || BreakFlag)
+                return;
+
+            var movingStarYellow = note.isEach || ForceYellowRuntime.IsForceYellowMovingStar(note);
+            SpriteRender.sprite = movingStarYellow
+                ? GameNoteImageContainer.EachStar[(int)Singleton<GamePlayManager>.Instance.GetGameScore(MonitorId).UserOption.SlideDesign]
+                : GameNoteImageContainer.NormalStar[
+                    (int)Singleton<GamePlayManager>.Instance.GetGameScore(MonitorId).UserOption.SlideDesign,
+                    (int)Singleton<GamePlayManager>.Instance.GetGameScore(MonitorId).UserOption.StarType];
+            EachFlag = note.isEach;
+
+            var segment = note;
+            var pathIndex = 0;
+            var arrowIndex = 0;
+            while (segment != null && pathIndex < _slideVecListList.Count)
+            {
+                var path = _slideVecListList[pathIndex];
+                var arrowCount = path.Count - 2;
+                if (pathIndex == _slideVecListList.Count - 1
+                    && !(path[path.Count - 2].z + 23.556f < path[path.Count - 1].z))
+                {
+                    arrowCount--;
+                }
+
+                if (arrowCount < 0)
+                    arrowCount = 0;
+
+                var pathYellow = note.isEach || ForceYellowRuntime.IsForceYellow(segment);
+                var sprite = pathYellow
+                    ? GameNoteImageContainer.EachSlide[(int)Singleton<GamePlayManager>.Instance.GetGameScore(MonitorId).UserOption.SlideDesign]
+                    : GameNoteImageContainer.NormalSlide[(int)Singleton<GamePlayManager>.Instance.GetGameScore(MonitorId).UserOption.SlideDesign];
+                for (var i = 0; i < arrowCount && arrowIndex < _spriteRenders.Count; i++, arrowIndex++)
+                    _spriteRenders[arrowIndex].sprite = sprite;
+
+                NoteData next = null;
+                for (var childIndex = 0; childIndex < segment.child.Count; childIndex++)
+                {
+                    var child = segment.child[childIndex];
+                    if (child != null && child.type.isConnectSlide())
+                    {
+                        next = child;
+                        break;
+                    }
+                }
+
+                segment = next;
+                pathIndex++;
+            }
         }
 
         public extern void orig_Execute();

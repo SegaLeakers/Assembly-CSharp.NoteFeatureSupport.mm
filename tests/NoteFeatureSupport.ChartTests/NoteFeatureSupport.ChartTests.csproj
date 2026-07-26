@@ -10,6 +10,7 @@
   <ItemGroup>
     <Compile Include="..\..\MineTailParser.cs" Link="MineTailParser.cs" />
     <Compile Include="..\..\MineChartLoader.cs" Link="MineChartLoader.cs" />
+    <Compile Include="..\..\NoteModifierChartLoader.cs" Link="NoteModifierChartLoader.cs" />
     <Compile Include="..\..\ShlCommand.cs" Link="ShlCommand.cs" />
   </ItemGroup>
 

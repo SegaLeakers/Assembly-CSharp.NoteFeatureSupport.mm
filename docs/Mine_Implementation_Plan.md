@@ -1,8 +1,8 @@
 ﻿# Mine 机制实施与验证记录
 
-最后更新：2026-07-24 23:57:07 +08:00
+最后更新：2026-07-26 +08:00
 
-状态：原设计 Q001-Q026 中的数据、视觉与兼容结论继续有效；Mine 运行时判定已按 `Mine_AutoPlay_Behavior_Contract.md` 的用户后续决定修订。代码、资源、自动化测试、四 patch 离线合并/IL 校验和目标部署均已完成。按用户要求，助手不得自行启动游戏，因此实机矩阵与帧耗时对照尚未执行，不能把本记录标记为完整验收。
+状态：原设计 Q001-Q026 中的数据、视觉与兼容结论继续有效；Mine 运行时判定已按 `Mine_AutoPlay_Behavior_Contract.md` 的用户后续决定修订。2026-07-26 又接入了独立 Force Yellow 与分支级 `!yh` 协议，当前规则以 `Force_Yellow_Implementation.md` 为准。自动化测试、真实顺序四 patch 离线合并/IL 校验和目标部署完成后，仍需用户执行实机视觉矩阵，不能把本记录标记为完整验收。
 
 ## 目标与部署
 
@@ -29,9 +29,10 @@ MineVisuals SHA-256：
 
 ### MA2 输入
 
-- 在 MA2 Note 记录唯一的最终扩展字段中，以大小写敏感的 `str.Contains("!m")` 判断 Mine；大写 `!M` 不视为 Mine。
-- 命中后临时移除该字段中的全部精确 `!m`，其余内容和顺序原样保留；因此 `#1!m!y`、`!y!m#1`、重复 `!m` 和未知私有修饰都可继续交给各自读取器。
-- NoteFeatureSupport 不再验证 `#groupFspeed` 或其他私有修饰的内部语法；错误字段位置和非 Note 记录仍拒绝，Soflan token 的合法性由 SoflanSupport 的正则解析器独立负责。
+- MA2 Note 记录唯一的最终扩展字段由统一解析器一次性识别精确小写 `!m`、`!yh` 和 `!y`；先匹配较长的 `!yh`，修饰顺序无关。
+- `!m` 表示 Mine；`!y` 表示当前记录自身的 Yellow 外观；`!yh` 只允许位于 Slide/Wifi 分支首个正文记录，表示该分支移动星 Yellow。规范输出顺序为 `!m`、`!yh`、`!y`、`#...`。
+- 重复标记、未知或残缺 `!...`、错误字段位置、非 Note 记录、`!m` 与 Yellow 共存，以及非法 `!yh` 位置均拒绝。旧版“可见星头 `!y`、首分支缺 `!yh`”仅推导首分支并记录兼容警告。
+- 私有标记临时移除后，剩余文本原样交给原版与 SoflanSupport；NoteFeatureSupport 不解析或改写 `#groupFspeed`，Soflan token 合法性仍由既有逻辑负责。
 - 拒绝范围限于当前谱面/难度；Release 与 Debug 都写 Error，不让整个进程因格式错误崩溃。
 - Error 至少包含谱面路径、1-based MA2 记录序号、记录类型、原始尾字段和具体原因。
 
@@ -64,7 +65,9 @@ MineVisuals SHA-256：
 - Slide 逻辑/视觉进度取玩家与自动推进的单调最大值，箭头不会回退或重新出现。
 - 孤立 Mine ConnectSlide 或连接链混合状态会拒绝谱面。
 - `calcEach` 前临时移除 Mine，调用原版重新构建剩余普通节点的 Each/Touch Group，再按原索引放回 Mine；Mine 自身的 Each/Touch 链字段清空。
-- Mine 尾字段在进入原版和 Soflan hook 前只临时移除精确 `!m`，返回后完整恢复；SoflanSupport 从剩余混合字段中用正则提取 `#groupFspeed`，速度、出现时间和判定窗口保持正交。
+- 私有尾标记在进入原版和 Soflan hook 前临时移除，返回后完整恢复；SoflanSupport 从剩余文本中提取 `#groupFspeed`，速度、出现时间和判定窗口保持正交。
+- Yellow 不修改 `isEach`、`indexEach`、Touch Group、EACH 连线或判定。自然 EACH 的普通物件/可见星头会清除冗余 `!y`，对应首分支 `!yh` 同步清除；轨迹段自己的 `!y` 保留。
+- 每个 Slide/Wifi 分支的移动星只读取本分支首段 `!yh`，不从共享星头推断；同头 `*` 后续分支相互独立。连接 Slide 的 `!y` 逐段映射，接缝箭头归前一段。
 
 ### 视觉与资源
 
@@ -74,17 +77,20 @@ MineVisuals SHA-256：
 - 每帧只遍历缓存数组重新施加材质，不做层级扫描或委托分配；结束、对象池复用和新一局边界幂等恢复。
 - 嵌入资源缺失/损坏、版本不匹配、Material/Shader 缺失或 shader 不支持时，只拒绝含 Mine 的谱面；普通谱面不触发资源门禁。
 - 资源 Error 包含程序集资源名、patch 版本、期望资源版本、失败阶段和异常类型，使用一次性 key 防止逐物件刷屏。
+- Force Yellow 复用原生 EACH 的 Tap、Hold、Touch、TouchHold、Star、Slide 与 Wifi 素材/配色，但在调用后恢复真实逻辑 `EachFlag`。Hold 的按下/松开继续由原生 `EachOn` 视觉状态保持 Yellow。
+- Slide/Wifi 将移动星与轨迹分开着色；对象池每次 `Initialize` 都从真实自然 EACH/普通状态重置，再叠加当前谱面的 Force Yellow，避免串色。
 
 ### 生命周期与日志
 
 - `GamePlayManager.Initialize` 在新局和 Quick Retry 共用入口先清空运行时绑定、分数索引、视觉快照和反馈去重状态，再由各 `GameScoreList.Initialize` 重建 Mine 索引。
 - 谱面格式、资源或 Slide 链加载失败也执行相同幂等清理。
-- `dpNoteFeatureSupport.log` 使用后台队列、UTF-8 without BOM；每行包含 UTC ISO-8601 时间、线程 ID 和 INFO/ERROR 级别。
+- `dpNoteFeatureSupport.log` 使用后台队列、UTF-8 without BOM；每行包含 UTC ISO-8601 时间、线程 ID 和 INFO/ERROR 级别，兼容警告以 `[WARN]` 文本写入并同步转发 Unity Warning。
 - `WriteLine` 仍仅在 Debug 编译存在；`Error`/`ErrorOnce` 在 Release 中无条件写文件并尝试转发 `UnityEngine.Debug.LogError`。
 
 ## 主要代码边界
 
-- `MineTailParser.cs`：大小写敏感的 `Contains("!m")` 判定与非 Mine 修饰保留。
+- `MineTailParser.cs`：统一、严格、单次扫描的 `!m`/`!yh`/`!y` 私有尾解析；保留旧内部 Mine API 供既有工具兼容。
+- `NoteModifierChartLoader.cs`：记录级位置校验、Yellow 分支一致性、旧谱兼容警告和自然 EACH 规范化。
 - `MineChartLoader.cs`：谱面预检、错误元数据与连接 Slide 一致性。
 - `Manager.NotesReader.Mine.mm.cs`：尾字段净化、Soflan 兼容、Each/Touch 重建与资源门禁。
 - `MinePolicyCore.cs`、`MineRuntime.cs`：完成来源、Hold 玩家触发锁、每玩家绑定、双通道 AutoPlay、反馈调度与生命周期。
@@ -93,8 +99,8 @@ MineVisuals SHA-256：
 - `MonoModRules.cs`：在真实 Mine→Soflan 顺序下重连同名 NoteCheck/EndNote 包装。
 - `Manager.GamePlayManager.Mine.mm.cs`：新局/重试瞬态清理。
 - `MineVisual.cs`：嵌入 AssetBundle 读取、内存加载、版本验证、视觉缓存与对象池恢复。
-- `Monitor.*.Mine.mm.cs`：各物件族判定、反馈和视觉接入。
-- `PatchLog.mm.cs`：Release 可用的异步 Error 日志。
+- `ForceYellowRuntime.cs`、`Monitor.*.Mine.mm.cs`：各物件族判定、反馈，以及独立 Yellow/EACH 完整视觉接入。
+- `PatchLog.mm.cs`：Release 可用的异步 Error/兼容 Warning 日志。
 
 ## 离线验证证据
 

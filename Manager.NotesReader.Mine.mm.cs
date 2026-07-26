@@ -6,14 +6,14 @@ namespace Manager
 {
     public class patch_NotesReader : NotesReader
     {
-        private Dictionary<MA2Record, MineTailInfo> mineTailMap;
+        private Dictionary<MA2Record, NoteModifierTailInfo> noteModifierTailMap;
 
-        private Dictionary<MA2Record, MineTailInfo> __MineGetTailMap()
+        private Dictionary<MA2Record, NoteModifierTailInfo> __NoteModifierGetTailMap()
         {
             // MonoMod 会复制新增字段，但不会把字段初始化器注入目标类型的既有构造函数。
-            if (mineTailMap == null)
-                mineTailMap = MineChartLoader.CreateTailMap();
-            return mineTailMap;
+            if (noteModifierTailMap == null)
+                noteModifierTailMap = NoteModifierChartLoader.CreateTailMap();
+            return noteModifierTailMap;
         }
 
         protected extern bool orig_loadNote(MA2Record rec, int index, ref int noteIndex, ref int slideIndex);
@@ -22,13 +22,14 @@ namespace Manager
         {
             var notes = GetNoteList();
             var countBefore = notes == null ? 0 : notes.Count;
-            var tailMap = __MineGetTailMap();
-            MineTailInfo tailInfo = null;
-            var hasMine = !ReferenceEquals(rec, null) && tailMap.TryGetValue(rec, out tailInfo);
-            var tailIndex = hasMine ? rec.getType().getParamNum() : -1;
+            var tailMap = __NoteModifierGetTailMap();
+            NoteModifierTailInfo tailInfo = null;
+            var hasRecordInfo = !ReferenceEquals(rec, null) && tailMap.TryGetValue(rec, out tailInfo);
+            var hasPrivateModifier = hasRecordInfo && tailInfo.HasPrivateModifier;
+            var tailIndex = hasPrivateModifier ? rec.getType().getParamNum() : -1;
             string originalTail = null;
 
-            if (hasMine)
+            if (hasPrivateModifier)
             {
                 originalTail = rec._str[tailIndex];
                 rec._str[tailIndex] = tailInfo.SanitizedTail;
@@ -41,12 +42,12 @@ namespace Manager
             }
             finally
             {
-                if (hasMine)
+                if (hasPrivateModifier)
                     rec._str[tailIndex] = originalTail;
             }
 
             if (result && notes != null && notes.Count > countBefore)
-                __MineApplyTailInfo(notes, hasMine, tailInfo);
+                __NoteModifierApplyTailInfo(notes, hasRecordInfo ? tailInfo : null);
 
             return result;
         }
@@ -61,20 +62,25 @@ namespace Manager
             return orig_ConvertMirrorSlide(slide);
         }
 
-        private static void __MineApplyTailInfo(NoteDataList notes, bool hasMine, MineTailInfo tailInfo)
+        private static void __NoteModifierApplyTailInfo(NoteDataList notes, NoteModifierTailInfo tailInfo)
         {
-            var mineNote = (patch_NoteData)(object)notes[notes.Count - 1];
-            mineNote.isMine = hasMine;
-            if (!hasMine)
+            var note = (patch_NoteData)(object)notes[notes.Count - 1];
+            note.isMine = tailInfo != null && tailInfo.IsMine;
+            note.isForceYellow = tailInfo != null && tailInfo.IsForceYellow;
+            note.isForceYellowMovingStar = tailInfo != null && tailInfo.IsForceYellowMovingStar;
+            note.sourceRecordOrdinal = tailInfo == null ? 0 : tailInfo.RecordOrdinal;
+            note.sourceRawTail = tailInfo == null ? string.Empty : tailInfo.RawTail;
+
+            if (!note.isMine)
             {
                 // 每次装载都覆盖复用对象的元数据，避免依赖多个 patch 对 NoteData.clear 的包装顺序。
-                mineNote.mineRecordOrdinal = 0;
-                mineNote.mineRawTail = string.Empty;
+                note.mineRecordOrdinal = 0;
+                note.mineRawTail = string.Empty;
                 return;
             }
 
-            mineNote.mineRecordOrdinal = tailInfo.RecordOrdinal;
-            mineNote.mineRawTail = tailInfo.RawTail;
+            note.mineRecordOrdinal = tailInfo.RecordOrdinal;
+            note.mineRawTail = tailInfo.RawTail;
         }
 
         protected extern void orig_calcEach();
@@ -122,8 +128,10 @@ namespace Manager
 
         private bool loadMa2Main(string fileName, MA2RecordList records, LoadType loadType)
         {
-            var tailMap = __MineGetTailMap();
+            var tailMap = __NoteModifierGetTailMap();
             tailMap.Clear();
+            var hasMine = false;
+            var hasForceYellow = false;
             if (loadType == LoadType.LOAD_FULL)
             {
                 ShlChartError shlError;
@@ -135,9 +143,14 @@ namespace Manager
                     return false;
                 }
 
-                bool hasMine;
-                MineChartError chartError;
-                if (!MineChartLoader.TryPrepare(fileName, records, tailMap, out hasMine, out chartError))
+                NoteModifierChartError chartError;
+                if (!NoteModifierChartLoader.TryPrepare(
+                        fileName,
+                        records,
+                        tailMap,
+                        out hasMine,
+                        out hasForceYellow,
+                        out chartError))
                 {
                     PatchLog.Error(chartError.ToString());
                     MineRuntime.ClearTransientState();
@@ -160,16 +173,39 @@ namespace Manager
             var result = orig_loadMa2Main(fileName, records, loadType);
             if (!result || loadType != LoadType.LOAD_FULL)
                 return result;
-            if (tailMap.Count == 0)
+            if (!hasMine && !hasForceYellow)
                 return true;
 
-            MineChartError slideError;
-            if (!MineChartLoader.TryNormalizeSlideChains(fileName, GetNoteList(), out slideError))
+            if (hasMine)
             {
-                PatchLog.Error(slideError.ToString());
-                MineRuntime.ClearTransientState();
-                init(_playerID);
-                return false;
+                MineChartError slideError;
+                if (!MineChartLoader.TryNormalizeSlideChains(fileName, GetNoteList(), out slideError))
+                {
+                    PatchLog.Error(slideError.ToString());
+                    MineRuntime.ClearTransientState();
+                    init(_playerID);
+                    return false;
+                }
+            }
+
+            if (hasForceYellow)
+            {
+                List<NoteModifierChartWarning> warnings;
+                NoteModifierChartError yellowError;
+                if (!NoteModifierChartLoader.TryValidateAndNormalizeYellow(
+                        fileName,
+                        GetNoteList(),
+                        out warnings,
+                        out yellowError))
+                {
+                    PatchLog.Error(yellowError.ToString());
+                    MineRuntime.ClearTransientState();
+                    init(_playerID);
+                    return false;
+                }
+
+                for (var i = 0; i < warnings.Count; i++)
+                    PatchLog.Warning(warnings[i].ToString());
             }
 
             return true;

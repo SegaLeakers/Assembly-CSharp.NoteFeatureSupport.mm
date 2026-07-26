@@ -60,6 +60,19 @@ namespace NoteFeatureSupport
                 Error(message);
         }
 
+        public static void Warning(string message)
+        {
+            var text = message ?? string.Empty;
+            Enqueue("[WARN] " + text, false);
+            try
+            {
+                UnityEngine.Debug.LogWarning(text);
+            }
+            catch
+            {
+            }
+        }
+
         private static void Enqueue(string message, bool isError)
         {
             if (!Enabled)
