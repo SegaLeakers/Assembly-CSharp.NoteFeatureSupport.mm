@@ -1,8 +1,0 @@
-<Project>
-  <PropertyGroup>
-    <!-- Override GameRoot with an MSBuild property or environment variable for the local installation. -->
-    <GameRoot Condition="'$(GameRoot)' == ''">F:\yourGame</GameRoot>
-    <GameManagedDir Condition="'$(GameManagedDir)' == ''">$(GameRoot)\Package\Game_Data\Managed</GameManagedDir>
-    <BepInExCoreDir Condition="'$(BepInExCoreDir)' == ''">$(GameRoot)\Package\BepInEx\core</BepInExCoreDir>
-  </PropertyGroup>
-</Project>

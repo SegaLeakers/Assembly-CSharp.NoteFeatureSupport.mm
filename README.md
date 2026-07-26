@@ -160,15 +160,7 @@ bin\Release\Assembly-CSharp.NoteFeatureSupport.mm.dll
 bin\Release\Assembly-CSharp.NoteFeatureSupport.mm.pdb
 ```
 
-项目使用 [Directory.Build.props](Directory.Build.props) 中的通用路径变量，公开默认根目录为 `F:\yourGame`：
-
-| MSBuild 属性 | 默认值 |
-| --- | --- |
-| `GameRoot` | `F:\yourGame` |
-| `GameManagedDir` | `$(GameRoot)\Package\Game_Data\Managed` |
-| `BepInExCoreDir` | `$(GameRoot)\Package\BepInEx\core` |
-
-本机目录不同时，可通过环境变量或 `-p:GameRoot=...`、`-p:GameManagedDir=...`、`-p:BepInExCoreDir=...` 覆盖，不要把真实路径提交到仓库。目标游戏版本不同也需要重新执行离线验证。
+项目文件通过 `HintPath` 引用本机的目标游戏和 BepInEx 依赖。公开文档统一以 `F:\yourGame` 表示游戏根目录；本机目录不同时，需要调整相关 `.csproj` 中的引用路径。目标游戏版本不同也需要重新执行离线验证。
 
 完整测试、AssetBundle 重建和 OfflineValidator 命令见 [构建、验证与部署](docs/Build_Test_Deployment.md)。
 

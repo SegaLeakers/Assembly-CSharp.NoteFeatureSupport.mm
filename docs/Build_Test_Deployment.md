@@ -12,7 +12,7 @@
 - BepInEx 的 MonoMod/Cecil 依赖的公开示例位置为 `F:\yourGame\Package\BepInEx\core`。
 - 仅在重建 Mine 视觉资源时需要 Unity `2018.4.7f1`，默认路径为 `C:\Program Files\Unity\Editor\Unity.exe`。
 
-所有项目从仓库根目录的 `Directory.Build.props` 读取 `GameRoot`、`GameManagedDir` 和 `BepInExCoreDir`。公开默认值使用 `F:\yourGame`；本机目录不同时，通过环境变量或 MSBuild `-p:` 参数覆盖，不要把真实路径写回受版本控制的文件。更换目标程序集后仍须重新运行离线验证，不能只让编译器找到任意同名 DLL。
+主项目和 `net472` 工具通过 `HintPath` 引用本机依赖，本文统一以 `F:\yourGame` 表示实际游戏根目录。本机目录不同时，应调整相关 `.csproj`；更换目标程序集后仍须重新运行离线验证，不能只让编译器找到任意同名 DLL。
 
 ## 构建 Patch
 

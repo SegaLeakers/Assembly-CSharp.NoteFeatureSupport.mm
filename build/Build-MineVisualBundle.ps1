@@ -6,7 +6,7 @@
 $ErrorActionPreference = "Stop"
 $repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
 $temporaryBase = [System.IO.Path]::GetFullPath([System.IO.Path]::GetTempPath())
-$temporaryRoot = [System.IO.Path]::GetFullPath((Join-Path $temporaryBase "notefeature-support-mine-visual-bundle"))
+$temporaryRoot = [System.IO.Path]::GetFullPath((Join-Path $temporaryBase "sdez165-mine-visual-bundle"))
 $projectPath = Join-Path $temporaryRoot "Project"
 $assetsPath = Join-Path $projectPath "Assets"
 
