@@ -1,12 +1,14 @@
 # Force Yellow 游戏接入与验证记录
 
-最后更新：2026-07-26 +08:00
+最后核对：2026-07-27 +08:00
 
 状态：代码与自动化验证已完成；Release 候选已按目标机真实补丁顺序完成离线合并和 IL 校验。活动补丁部署与游戏实机视觉验收分别记录在本文末尾。
 
 ## 目标
 
 让 MajdataEdit 导出的 Force Yellow 在 165 游戏中复用完整 EACH 黄色外观，同时保持真实 `isEach`、EACH 分组、判定、得分、音效和 Soflan 行为不变。
+
+当前支持普通/EX Tap、Hold、Star、TouchTap、TouchHold、Slide/Wifi 和 ConnectSlide。Break/EX Break 不支持 Yellow；`!yh` 仅支持非 Connect 的根 Slide/Wifi 正文。SHL 的普通/EX/Connect 变体沿用同一 Slide 类型路径，Break/BX SHL 仍受 Yellow/Break 互斥约束，详见 [SHL Slide 支持](SHL_Slide_Support.md)。
 
 目标环境：
 
@@ -64,9 +66,18 @@
 - `Monitor.*.Mine.mm.cs`：普通物件、Slide 与 Wifi 的独立完整 EACH 视觉。
 - `tools/NoteFeatureSupport.OfflineValidator`：真实顺序合并后的字段重连、调用链和视觉 IL 断言。
 
+完整项目功能入口、构建命令与日志规则见 [文档总览](README.md) 和 [构建、验证与部署](Build_Test_Deployment.md)。
+
 ## 自动化验证
 
-2026-07-26 重新执行：
+2026-07-27 按当前源码重新执行：
+
+- Patch Debug/Release 构建：通过，均为 0 warning、0 error。
+- CoreTests、ChartTests、LogTests Release：PASS。
+- OfflineValidator：PASS；按 Assets/Dp/本地新建 NoteFeatureSupport/Soflan 的真实顺序合并，Force Yellow 字段、分支视觉和后加载 Soflan 兜底 IL 断言通过。输出 `artifacts\validation\Assembly-CSharp.docs-sync-validated.dll`，SHA-256 `0070A7C65FB55CB27966FECEC84F2BAB14DD406EE3A4B83CACF0B72FF9AA5AE5`。
+- 未启动游戏；外部 SoflanMarkerTests/SoflanLogTests 与 Unity AssetBundle 未在本轮重跑。
+
+2026-07-26 部署候选验证记录：
 
 - Patch Debug 构建：通过，0 warning，0 error。
 - Patch Release 构建：通过，0 warning，0 error；输出目录仅包含 `.mm.dll` 与 `.pdb`。
@@ -76,11 +87,11 @@
 - SoflanMarkerTests Release、SoflanLogTests Release：PASS。
 - OfflineValidator：PASS；使用目标 BepInEx MonoMod，按 Assets/Dp/NoteFeatureSupport/Soflan 顺序合并。
 
-Release 候选：
+2026-07-26 已部署的 Release 候选：
 
 - DLL：`105472` bytes，SHA-256 `9FF80B4DA784EC7A8A72FCB091EAB8BBF29D621716694896A73DFECC2B470CD2`
 - PDB：`32372` bytes，SHA-256 `3BC9118BD1CAB0CD430806A98F158285E6CCB9FA1FA1DFC97609375441ADDBA5`
-- 四补丁合并候选：`20741120` bytes，SHA-256 `EBE481F0145BC7E9CDBBDAC2365F722C1A0050888DFFAFBBF2092776789D4BEB`
+- 四补丁合并候选：`20741120` bytes；仓库当前保留文件 `artifacts\validation\Assembly-CSharp_force_yellow_candidate.dll` 的 SHA-256 为 `CDBF97C581C84DFD7DC1167326A0194FAE004B10C2BF54A8CF2AA510883B2BC2`
 
 ## 部署与实机验收
 

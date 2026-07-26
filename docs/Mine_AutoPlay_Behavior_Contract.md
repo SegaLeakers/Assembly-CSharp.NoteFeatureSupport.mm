@@ -1,10 +1,10 @@
 ﻿# Mine AutoPlay 行为契约
 
-最后更新：2026-07-24 23:57:07 +08:00
+最后核对：2026-07-27 +08:00
 
 状态：用户已逐项确认，代码、部署与离线验证已完成；实机验收待用户执行。
 
-本文件取代 `Mine_Design_Interview.html` 中关于“普通 Miss 反转为 Critical、其他判定反转为 Miss”和“Mine 关闭 AutoPlay”的旧运行时结论。MA2 读取、Mine 视觉、Soflan、对象池与连接 Slide 数据规则仍沿用原设计。
+本文件取代 [Mine 设计访谈](Mine_Design_Interview.html) 中关于“普通 Miss 反转为 Critical、其他判定反转为 Miss”和“Mine 关闭 AutoPlay”的旧运行时结论。MA2 读取、Mine 视觉、Soflan、对象池与连接 Slide 数据规则见 [Mine 实施记录](Mine_Implementation_Plan.md)；其他项目功能从 [文档总览](README.md) 进入。
 
 ## 总规则
 

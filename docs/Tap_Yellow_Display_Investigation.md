@@ -1,6 +1,8 @@
 ﻿# Tap 黄色显示机制调查
 
-状态：仅完成源码调查与方案边界确认，本文档不代表已修改游戏或 NoteFeatureSupport 补丁。
+最后核对：2026-07-27 +08:00
+
+状态：历史调查已完成，后续产品目标选择了“完整复用 EACH 黄色外观”，并已通过独立 `isForceYellow` 状态实现。当前协议和类型覆盖以 [Force Yellow 游戏接入与验证记录](Force_Yellow_Implementation.md) 为准；本文保留原版 Tap 显示机制的调查证据。
 
 ## 结论
 
@@ -145,19 +147,17 @@ EachFlag    = 真实 Each
 
 ## 与 NoteFeatureSupport 当前实现的关系
 
-当前 NoteFeatureSupport 已有独立的 `NoteData.isMine` 和运行时 Mine 状态，因此不需要借用 `isEach` 表示 Mine：
+最终实现没有把 Mine 改成黄色，也没有把 `NoteData.isEach` 伪造为 `true`，而是增加了独立状态：
 
-- `Manager.NoteData.Mine.mm.cs`
-- `Manager.NotesReader.Mine.mm.cs`
-- `MineRuntime.cs`
+- `isMine`：继续驱动 Mine 灰阶材质、判定来源和反馈策略。
+- `isForceYellow`：驱动当前物件的完整 EACH 外观。
+- `isForceYellowMovingStar`：只驱动当前 Slide/Wifi 分支的移动星外观。
 
-当前 `MineVisual.Apply()` 会遍历物件下的全部 `SpriteRenderer` 并应用灰色 tint：
+Tap/Star/Hold/Touch/TouchHold 在原版 `Initialize(note)` 完成后，按 `isForceYellow` 调用自身的原生 `SetEach(true)`，然后把运行时 `EachFlag` 恢复为真实的 `note.isEach`。因此它可以显示主体、Guide 和 EX 覆盖层的完整黄色资源，但不会创建 `indexEach`、`eachChild` 或 Touch Group，也不会改变判定和计分。
 
-- `MineVisual.cs:14`
+SlideRoot 和 SlideFan 没有把这个 Tap 结论机械套用到全部 Renderer，而是分别选择移动星和各轨迹段的原生 EACH Sprite/颜色。后加载 SoflanSupport 可能覆盖部分 `Initialize` 包装，因此 `NoteBase.SetJudgeObject` 还会按 monitor/note index 找回元数据并重施 Yellow。
 
-这适合现有的统一灰色实验方案，但它不是“只让 Tap 主体使用黄色 Each Sprite”的精确控制方式，因为遍历全部子 Renderer 可能同时覆盖 Guide、EX 层和其他子物件。
-
-若后续把 Mine Tap 改为黄色，适合在 `Monitor.TapNote.Mine.mm.cs` 的 `orig_Initialize(note)` 完成后，根据独立 Mine 状态覆盖 Tap 主体 Sprite，同时保留原版已经依据真实 `note.isEach` 设置好的 Guide 和判定状态。其他物件类型是否采用黄色，应分别调查其专用 Sprite 和运行时刷新逻辑，不能直接把 Tap 结论推广到 Hold、Star、Touch 或 Slide。
+Mine 视觉则由 `MineVisual` 缓存全部子 `SpriteRenderer` 的原材质、颜色和 enabled 状态，再应用内嵌 `MineSpriteMaterial`；结束或对象池复用时完整恢复。它与 Force Yellow 互斥。
 
 ## 对象池注意事项
 
@@ -170,5 +170,5 @@ Tap 使用对象池复用。任何新增的显示状态都必须在每次 `Initi
 1. 原版没有独立的纯黄色开关。
 2. `isEach` 不能作为该开关，因为它同时承载 Each 语义和 Guide 行为。
 3. Tap 主体变黄的实际底层操作只是选择现成的 `EachTap` Sprite。
-4. 使用独立状态控制 Sprite，可以不影响判定、出现时机、得分和 EachGuide。
-5. 在 NoteFeatureSupport 中应直接使用已有的 Mine 状态作为显示条件，不需要新增或伪造 Each 关系。
+4. 使用独立状态选择原生 EACH 视觉，可以不改变判定、出现时机、得分或 Each 数据关系。
+5. 当前实现使用 `isForceYellow`，而不是 Mine 状态或伪造的 `isEach`；产品要求包含完整黄色 Guide/覆盖层，因此与本调查最初的“只换主体、不显示 EachGuide”最小方案不同。

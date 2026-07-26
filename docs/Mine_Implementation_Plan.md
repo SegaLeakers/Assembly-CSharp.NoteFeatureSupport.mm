@@ -1,29 +1,33 @@
 ﻿# Mine 机制实施与验证记录
 
-最后更新：2026-07-26 +08:00
+最后更新：2026-07-27 +08:00
 
-状态：原设计 Q001-Q026 中的数据、视觉与兼容结论继续有效；Mine 运行时判定已按 `Mine_AutoPlay_Behavior_Contract.md` 的用户后续决定修订。2026-07-26 又接入了独立 Force Yellow 与分支级 `!yh` 协议，当前规则以 `Force_Yellow_Implementation.md` 为准。自动化测试、真实顺序四 patch 离线合并/IL 校验和目标部署完成后，仍需用户执行实机视觉矩阵，不能把本记录标记为完整验收。
+状态：原设计 Q001-Q026 中的数据、视觉与兼容结论继续有效；Mine 运行时判定已按 [Mine AutoPlay 行为契约](Mine_AutoPlay_Behavior_Contract.md) 修订。项目现已同时包含 [Force Yellow](Force_Yellow_Implementation.md)、[SHL Slide](SHL_Slide_Support.md) 和[物件池容量配置](Object_Pool_Capacity.md)。自动化测试、真实顺序 patch 离线合并/IL 校验和目标部署已有历史通过记录，仍需用户执行实机矩阵，不能标记为完整验收。
 
 ## 目标与部署
 
 - 目标程序集：`F:\SDEZ_165\Package\Sinmai_Data\Managed\Assembly-CSharp.dll`
 - MonoMod：`F:\SDEZ_165\Package\BepInEx\core\MonoMod.dll`，程序集版本 `20.5.21.5`
 - Patch：`F:\SDEZ_165\Package\BepInEx\monomod\Assembly-CSharp.NoteFeatureSupport.mm.dll`
-- 视觉资源：以 `NoteFeatureSupport.MineVisuals` 嵌入 `Assembly-CSharp.NoteFeatureSupport.mm.dll`，MonoMod 合并后由 `Assembly-CSharp` 从内存加载；源产物为 `dist\NoteFeatureSupport\minevisuals`
+- 视觉资源：以 `NoteFeatureSupport.NoteFeatureVisuals` 嵌入 `Assembly-CSharp.NoteFeatureSupport.mm.dll`，MonoMod 合并后由 `Assembly-CSharp` 从内存加载；源产物为 `dist\NoteFeatureSupport\notefeaturevisuals`
 - 实际 patch 顺序：AssetsPatch、DpPatches、NoteFeatureSupport、SoflanSupport
 - 部署前旧 Mine DLL/PDB 已保存为 `.predeploy-20260724_015129` 后缀；线程上下文清理修订前的 DLL 另存为 `.pre-context-reset-20260724_020500`，视觉/生命周期最终版前另存为 `.pre-final-20260724_022107`。混合修饰读取改动前的 Mine 与 Soflan DLL/PDB 均另存为 `.pre-mixed-modifiers-20260724_031602`；内置资源版前的 Mine DLL/PDB 使用 `.pre-embedded-20260724_034824`，原外置资源目录保存为 `NoteFeatureSupport.pre-embedded-20260724_034824`。AutoPlay 行为修订前的活动 DLL/PDB 保存于 `backup-NoteFeatureSupport-autoplay-20260724-233307`，最终 Break Slide MISS 反馈修订前的候选版保存于 `backup-NoteFeatureSupport-autoplay-prefinal-20260724-233646`。这些备份都不位于活动 monomod 根目录，不会被 MonoMod.Loader 当成 patch 加载。
 
-Release DLL SHA-256：
+活动目录中 2026-07-26 已部署的 Release DLL SHA-256：
 
-`3E61DF62EB77137CAB35E6266661982127CA312A27D1D43670C7B44C9DDEDE79`
+`9FF80B4DA784EC7A8A72FCB091EAB8BBF29D621716694896A73DFECC2B470CD2`
 
-SoflanSupport Release DLL SHA-256：
+活动目录中 2026-07-26 已部署的 Release PDB SHA-256：
+
+`3BC9118BD1CAB0CD430806A98F158285E6CCB9FA1FA1DFC97609375441ADDBA5`
+
+2026-07-24 组合验证使用的 SoflanSupport Release DLL SHA-256：
 
 `0E8A4A58EF8E3082136AD77AA9B85B936B1552FDDD5E4676B28D5C51650C2022`
 
-MineVisuals SHA-256：
+当前 `notefeaturevisuals` SHA-256：
 
-`5911535D18F88DA5CDF15C178B37E670C44FDEBC5AB2C22830574AC20EF9F857`
+`F2F82E881B661CE005FABDFF44316A3D4FE981BED736B0B5234DAACB4B0A62DA`
 
 ## 已实现行为
 
@@ -35,6 +39,12 @@ MineVisuals SHA-256：
 - 私有标记临时移除后，剩余文本原样交给原版与 SoflanSupport；NoteFeatureSupport 不解析或改写 `#groupFspeed`，Soflan token 合法性仍由既有逻辑负责。
 - 拒绝范围限于当前谱面/难度；Release 与 Debug 都写 Error，不让整个进程因格式错误崩溃。
 - Error 至少包含谱面路径、1-based MA2 记录序号、记录类型、原始尾字段和具体原因。
+
+### SHL 与物件池
+
+- `SHL`、`NMSHL`、`BRSHL`、`EXSHL`、`BXSHL` 和 `CNSHL` 作为原生 Slide 类型扩展接入；起终点必须相同，路径 SVG 内嵌于 patch。完整格式和兼容边界见 [SHL Slide 支持](SHL_Slide_Support.md)。
+- `mai2.ini [Patches]` 和 MA2 顶层命令可分别设置 17 类全局/谱面级物件池容量；谱面值按 monitor 覆盖全局值，创建阶段只补足、不缩小。完整键表见 [物件池容量配置](Object_Pool_Capacity.md)。
+- 物件池功能是预配置式扩容，不会运行中动态增长，也不会自动计算 Slide 箭头峰值；容量仍低于真实需求时，原版不完整分配风险仍存在。
 
 ### 判定与计分
 
@@ -82,8 +92,8 @@ MineVisuals SHA-256：
 
 ### 生命周期与日志
 
-- `GamePlayManager.Initialize` 在新局和 Quick Retry 共用入口先清空运行时绑定、分数索引、视觉快照和反馈去重状态，再由各 `GameScoreList.Initialize` 重建 Mine 索引。
-- 谱面格式、资源或 Slide 链加载失败也执行相同幂等清理。
+- `GamePlayManager.Initialize` 在新局和 Quick Retry 共用入口先清空运行时绑定、分数索引、视觉快照、反馈去重状态和全部谱面级物件池命令，再由各 `GameScoreList.Initialize` 重建 Mine 索引并按 monitor 读取当前 MA2 容量。
+- 谱面格式、资源或 Slide 链加载失败会执行 Mine 运行时/视觉的相同幂等清理；谱面级容量表已由本局 `GamePlayManager.Initialize` 清空，被拒绝谱面不会进入正常建池流程。
 - `dpNoteFeatureSupport.log` 使用后台队列、UTF-8 without BOM；每行包含 UTC ISO-8601 时间、线程 ID 和 INFO/ERROR 级别，兼容警告以 `[WARN]` 文本写入并同步转发 Unity Warning。
 - `WriteLine` 仍仅在 Debug 编译存在；`Error`/`ErrorOnce` 在 Release 中无条件写文件并尝试转发 `UnityEngine.Debug.LogError`。
 
@@ -96,28 +106,40 @@ MineVisuals SHA-256：
 - `MinePolicyCore.cs`、`MineRuntime.cs`：完成来源、Hold 玩家触发锁、每玩家绑定、双通道 AutoPlay、反馈调度与生命周期。
 - `Manager.GameScoreList.Mine.mm.cs`：统一正式结果转换边界。
 - `Manager.GameManager.Mine.mm.cs`：上下文感知的 AutoPlay/AutoJudge 与玩家通道零时间增量。
-- `MonoModRules.cs`：在真实 Mine→Soflan 顺序下重连同名 NoteCheck/EndNote 包装。
+- `MonoModRules.cs`：注册 SHL 的 MA2/SlideManager 扩展，并在真实 Mine→Soflan 顺序下重连同名 NoteCheck/EndNote 包装。
 - `Manager.GamePlayManager.Mine.mm.cs`：新局/重试瞬态清理。
 - `MineVisual.cs`：嵌入 AssetBundle 读取、内存加载、版本验证、视觉缓存与对象池恢复。
 - `ForceYellowRuntime.cs`、`Monitor.*.Mine.mm.cs`：各物件族判定、反馈，以及独立 Yellow/EACH 完整视觉接入。
+- `ShlCommand.cs`、`ShlChartLoader.cs`、`ShlEmbeddedResource.cs`、`ShlSlideManagerSupport.cs`：SHL 数据契约、资源门禁和运行时注册。
+- `ObjectPoolCapacityCommands.cs`、`ObjectPoolCapacityRuntime.cs`、`Setting.mm.cs`、`Monitor.Game.GameCtrl.Pool.mm.cs`：容量解析、优先级、生命周期和建池补足。
 - `PatchLog.mm.cs`：Release 可用的异步 Error/兼容 Warning 日志。
 
 ## 离线验证证据
 
-以下验证均在 2026-07-24 重新执行：
+2026-07-27 按当前源码重新执行：
 
-- CoreTests：PASS。覆盖 Contains 判定、混合 `!m`/`!y`/Soflan 排列、重复 Mine、大小写，以及自动/玩家/Hold 锁定/失败关闭/Ghost/Generated 的来源策略。
-- ChartTests：PASS。覆盖字段位置、错误原因、三段嵌套连接 Slide 的全链一致性，并验证生成的 661 Note 全 Mine 谱。
-- SoflanMarkerTests：PASS。覆盖 `#1!m!y`、`!y!m#1`、FixedSoflan、无 marker、重复 marker、非法 group 和非法 fixed speed。
+- Patch Debug/Release 构建：PASS，均为 0 warning、0 error。
+- CoreTests Release：PASS；另以当前问题谱作为参数验证 `ArrowObjectPoolCapacity=2048`，PASS。
+- ChartTests Release：PASS。
+- LogTests Release：PASS；实际生成带 UTC、线程和 Error 的 UTF-8 without BOM 日志。
+- OfflineValidator：PASS；按活动目录的 AssetsPatch、DpPatches、本地新建 NoteFeatureSupport Release、SoflanSupport 顺序真实合并，输出 `artifacts\validation\Assembly-CSharp.docs-sync-validated.dll`。
+- 文档一致性：17 个容量键和 6 个 SHL 记录均与源码常量对应；本地 Markdown 链接和 `git diff --check` 通过。
+- 未启动游戏，未重建 Unity AssetBundle，也未重新运行外部 SoflanMarkerTests/SoflanLogTests。
+
+以下是 2026-07-24 至 2026-07-26 的历史验证记录；可重复命令及各测试的准确范围见 [构建、验证与部署](Build_Test_Deployment.md)：
+
+- CoreTests：PASS。覆盖精确小写单次尾解析、重复/未知/残缺标记、Mine/Yellow 互斥、Soflan 剩余文本保留、结果来源策略和物件池容量命令。
+- ChartTests：PASS。覆盖字段位置、错误原因、三段嵌套连接 Slide、Yellow 分支/自然 EACH、SHL 常量与同键约束，并验证生成的 661 Note 全 Mine 谱。
+- SoflanMarkerTests：PASS。历史外部项目覆盖 FixedSoflan、无 marker、重复 marker、非法 group 和非法 fixed speed；`!m`/`!y` 的现行严格组合规则由本仓库 CoreTests/ChartTests 负责。
 - SoflanLogTests（Release）：PASS。实际写出带 `[ERROR]` 的 UTF-8 无 BOM `dpSoflanSupport.log`。
 - LogTests（Release）：PASS。实际写出带 UTC/线程/ERROR 的 UTF-8 无 BOM 日志。
 - AssetBundle 构建：PASS。Unity 2018.4.7f1 构建后重新打开资源，校验版本 TextAsset、Material 和 Shader。
-- 嵌入资源：PASS。Patch 与四 patch 合并输出均包含 `NoteFeatureSupport.MineVisuals`；长度 `14060`、UnityFS 头和 SHA-256 与源 AssetBundle 完全一致。
+- 嵌入资源：PASS。当前 Patch 包含 `NoteFeatureSupport.NoteFeatureVisuals`；源 AssetBundle 长度 `14096`，运行时校验 UnityFS bundle、版本 TextAsset、Material 和 Shader。SHL 资源另以 `NoteFeatureSupport.SHL_1.svg` 嵌入。
 - Debug 构建：PASS，0 warning，0 error。
 - Release 构建：PASS，0 warning，0 error。
 - 四 patch 离线合并：PASS。使用目标 BepInEx MonoMod，按真实顺序合并 Assets/Dp/Mine/Soflan。
-- IL 校验：PASS。确认 Mine `String.Contains/Replace`、Soflan `Regex.Matches`、Mine 净化期间的 NotesReader/Soflan hook、内嵌资源、玩家/自动双通道、局部 AutoJudge 不写 SpecialAP、SetResult/FinishPlay、Hold 玩家触发锁、Slide 最终区域来源与单调进度、Mine→Soflan helper 重连、生命周期清理、视觉恢复及热点 NoteCheck 无 Action/Func 分配。
-- 本次部署后合并输出：`D:\sdez165_mine_support\artifacts\validation\Assembly-CSharp_all_patched_audio_deployed.dll`，SHA-256 `DF572AF5373C3B08E0AB5D7CA2C926A54FF58E4228082DCEB2FBA6F2E9409B34`。
+- IL 校验：PASS。确认精确私有尾解析、Mine 净化期间的 NotesReader/Soflan hook、内嵌资源、玩家/自动双通道、局部 AutoJudge 不写 SpecialAP、SetResult/FinishPlay、Hold 玩家触发锁、Slide 最终区域来源与单调进度、Mine→Soflan helper 重连、生命周期清理、视觉恢复、SHL 注册及热点 NoteCheck 无 Action/Func 分配。
+- 2026-07-24 部署后合并输出当前保存在 `D:\sdez165_note_feature_support\artifacts\validation\Assembly-CSharp_all_patched_audio_deployed.dll`，SHA-256 `DF572AF5373C3B08E0AB5D7CA2C926A54FF58E4228082DCEB2FBA6F2E9409B34`。
 - 合并输出仍保留一个 Cecil 未清理的、未使用的 `MonoMod` AssemblyRef；没有 Mine 类型或方法引用 MonoMod。目标 BepInEx core 本身也提供对应程序集，验证器对此只记录说明，不虚报为“完全无引用”。
 
 全量测试谱由 `tools/NoteFeatureSupport.ChartGenerator` 使用目标 `MA2Record` 生成：

@@ -441,9 +441,9 @@
       <h1>Mine 机制设计访谈记录</h1>
       <p class="subtitle">用于收敛游戏内 Mine 物件的产品语义、数据契约、判定、计分、表现和兼容边界。代码可以回答的事实直接记录；只有必须由产品意图决定的分支才进入访谈。</p>
       <dl class="meta">
-        <div><dt>状态</dt><dd>历史设计记录；后续 AutoPlay 行为契约已实现并部署，实机待用户验收</dd></div>
+        <div><dt>状态</dt><dd>历史设计快照；现行功能与协议请从 <a href="README.md">docs/README.md</a> 进入</dd></div>
         <div><dt>当前问题</dt><dd>数据/视觉 Q001-Q026 保留；运行时以 Mine_AutoPlay_Behavior_Contract.md 为准</dd></div>
-        <div><dt>最后更新</dt><dd><time datetime="2026-07-24T23:57:07+08:00">2026-07-24 23:57:07 +08:00</time></dd></div>
+        <div><dt>最后核对</dt><dd><time datetime="2026-07-27T00:00:00+08:00">2026-07-27 +08:00</time></dd></div>
         <div><dt>记录位置</dt><dd><code>docs/Mine_Design_Interview.html</code></dd></div>
       </dl>
     </div>
@@ -491,6 +491,7 @@
       <section id="runtime-revision">
         <div class="callout warning">
           <p><strong>后续决定优先。</strong> 本页保留最初 Q001-Q026 的历史访谈过程，但其中“普通 Miss 反转为 Critical、其他结果反转为 Miss”和“Mine 关闭 AutoPlay”的运行时结论已经失效。当前实现以 <code>docs/Mine_AutoPlay_Behavior_Contract.md</code> 为准：所有 Mine 走原生 AutoPlay 时点；内部自动完成得到 Critical，玩家完成得到 MISS；Hold 任意有效玩家交互锁定 MISS；Slide 由最后必需区域来源决定。</p>
+          <p><strong>快照边界。</strong> 本页正文中的“当前 patch”均指访谈发生时的阶段性实现，不是 2026-07-27 的现行说明。私有尾字段现已改为严格解析，重复标记、Mine/Yellow 共存和错误位置会拒绝；Mine 视觉资源名现为 <code>NoteFeatureSupport.NoteFeatureVisuals</code>。项目还已加入 Force Yellow、SHL 和可配置物件池，统一入口见 <a href="README.md">docs/README.md</a>。</p>
         </div>
       </section>
 
@@ -509,7 +510,7 @@
         <div class="summary-grid">
           <div class="summary-item">
             <h3>当前 patch</h3>
-            <p>已实现 Contains 型 Mine 尾字段识别、混合修饰兼容、Slide/Each/Touch 规范化、每玩家结果上下文、AutoPlay 避雷、实时 MISS 调度、生命周期清理和 AssetBundle 灰阶视觉。</p>
+            <p>现行版本已实现严格私有尾字段解析、Slide/Each/Touch 规范化、每玩家结果上下文、玩家/自动双通道、实时 MISS 调度、生命周期清理和 AssetBundle 灰阶视觉；详细状态以 <code>docs/Mine_Implementation_Plan.md</code> 为准。</p>
           </div>
           <div class="summary-item">
             <h3>参考实现</h3>
@@ -618,13 +619,13 @@
               <td>只有实时物件结果进入 Mine 转换；Ghost/目标成绩必须直通，Quick Retry 重建时清空 Mine 运行状态。</td>
             </tr>
             <tr>
-              <td>当前 Mine 尾字段识别</td>
-              <td>当前 patch 在 Note 的最终扩展字段中直接使用大小写敏感的 <code>str.Contains(&quot;!m&quot;)</code>；命中后临时移除全部精确 <code>!m</code>，其余修饰和顺序不变。</td>
-              <td>这是用户在 Q012 后追加的读取兼容性修订；Mine 不再解释 Soflan 或 <code>!y</code>，各补丁独立消费自己的 token。</td>
+              <td>现行 Mine 尾字段识别</td>
+              <td>统一解析器只在 Note 唯一最终扩展字段中精确识别小写 <code>!m</code>、<code>!y</code>、<code>!yh</code>，先匹配较长标记并临时移除；剩余文本和顺序不变。</td>
+              <td>重复、未知、残缺、错误位置和 Mine/Yellow 共存会拒绝；Soflan 内容仍由后序补丁解释。</td>
             </tr>
             <tr>
               <td>无效 Mine 输入边界</td>
-              <td>规范化导出仍可限制重复和组合，但游戏端 Mine 读取器按用户修订接受重复 <code>!m</code> 与未知共存标记；错误位置、非 Note、连接 Slide 冲突和资源错误仍属于 Mine 拒绝边界。</td>
+              <td>游戏端与规范化导出都要求精确私有标记；重复 <code>!m</code>、未知 <code>!</code> 标记、错误位置、非 Note、连接 Slide 冲突和资源错误均属于拒绝边界。</td>
               <td>非法 <code>#groupFspeed</code> 由 SoflanSupport 的正则解析器记录并抛出，避免 Mine 与 Soflan 重复解释同一语法。</td>
             </tr>
             <tr>
@@ -653,19 +654,19 @@
               <td>Mine 与合法 <code>#groupFspeed</code>/FixedSoflan 的组合可以保持正交；解析顺序不应改变运动或判定时间。</td>
             </tr>
             <tr>
-              <td>当前视觉后端</td>
-              <td><code>MineVisual</code> 把所有子 <code>SpriteRenderer.color</code> 的 RGB 设为 <code>(0.68, 0.68, 0.68)</code> 并保留 Alpha；等通道乘色只会压暗纹理，不会消除纹理原有色相。</td>
-              <td>当前实现不能可靠产生参考设计的灰白 Mine，尤其在红、黄、蓝等高饱和皮肤上仍会显色。</td>
+              <td>现行视觉后端</td>
+              <td><code>MineVisual</code> 为全部子 <code>SpriteRenderer</code> 应用内嵌 <code>MineSpriteMaterial</code>，shader 使用 Rec.709 亮度、灰阶区间、斜线纹理和轮廓。</td>
+              <td>不再使用访谈初版的等通道 RGB tint。</td>
             </tr>
             <tr>
               <td>参考视觉资源</td>
-              <td>MajdataView 的 <code>MineSpriteEffect</code> shader 使用 Rec.709 亮度并映射到 <code>0.58..1.0</code> 灰阶；当前实现已把配套 AssetBundle 作为 <code>NoteFeatureSupport.MineVisuals</code> 嵌入 patch，并由 MonoMod 复制到最终 <code>Assembly-CSharp</code>。</td>
+              <td>MajdataView 的 <code>MineSpriteEffect</code> shader 使用 Rec.709 亮度并映射到 <code>0.58..1.0</code> 灰阶；当前实现已把配套 AssetBundle 作为 <code>NoteFeatureSupport.NoteFeatureVisuals</code> 嵌入 patch，并由 MonoMod 复制到最终 <code>Assembly-CSharp</code>。</td>
               <td>运行时通过 <code>GetManifestResourceStream</code> 与 <code>AssetBundle.LoadFromMemory</code> 加载，不再需要外置资源目录，同时保留版本验证和完整恢复生命周期。</td>
             </tr>
             <tr>
               <td>对象池恢复</td>
-              <td>当前 <code>MineVisual</code> 只缓存 Renderer 的原始 <code>Color</code>，没有保存 <code>sharedMaterial</code> 或其他渲染状态；缓存还以 Renderer 强引用为键。</td>
-              <td>方案 A 必须对 Apply/Clear 做幂等快照与完整恢复，在结束、对象回池、Quick Retry 和异常清理时释放缓存，保证普通物件不继承 Mine 材质。</td>
+              <td>现行 <code>MineVisual</code> 按运行时物件缓存 Renderer 数组及原始 <code>sharedMaterial</code>、Color、enabled 和被抑制覆盖层状态。</td>
+              <td>Apply/Clear 为幂等快照与完整恢复；结束、对象回池、Quick Retry 和异常清理都会释放状态。</td>
             </tr>
             <tr>
               <td>当前结果反馈</td>
@@ -982,14 +983,15 @@
         </div>
 
         <div class="callout">
-          <p><strong>用户后续修订（覆盖原方案 A 的读取严格度）：</strong>游戏端在 Note 最终扩展字段中直接用大小写敏感的 <code>str.Contains(&quot;!m&quot;)</code> 判断 Mine，并移除全部精确 <code>!m</code> 后把其余内容原样交给其他补丁；因此 <code>#1!m!y</code>、<code>!y!m#1</code> 与重复 <code>!m</code> 都按 Mine 读取。规范化导出规则不因此改变。</p>
+          <p><strong>历史修订：</strong>访谈阶段曾选择大小写敏感的 <code>Contains(&quot;!m&quot;)</code> 宽松读取。</p>
+          <p><strong>2026-07-26 后续实现覆盖：</strong>统一解析器恢复结构化严格语法，只在唯一最终字段识别一次精确小写 <code>!m</code>/<code>!y</code>/<code>!yh</code>；重复、未知、残缺和 Mine/Yellow 共存均拒绝。剩余 Soflan 文本仍原样传递。</p>
         </div>
       </section>
 
       <section id="question-013">
         <p class="question-number">Q013 · 保留结构错误日志，尾修饰语法改由各消费者负责 · 错误边界</p>
         <h2>遇到结构无效的 Mine 数据时，读取器应如何处理？</h2>
-        <p class="question-text">用户后续修订后，重复 <code>!m</code>、未知私有标记和混合排列不再由 Mine 判为错误；Mine 仍拒绝错误字段位置、非 Note 标记和连接 Slide 链状态冲突，SoflanSupport 独立拒绝无效或重复的 <code>#groupFspeed</code>。</p>
+        <p class="question-text">现行读取器拒绝重复或未知私有标记、Mine/Yellow 共存、错误字段位置、非 Note 标记和连接 Slide 链状态冲突；SoflanSupport 独立处理 <code>#groupFspeed</code>。</p>
 
         <div class="option-grid">
           <article class="option recommended">
@@ -1007,7 +1009,7 @@
         </div>
 
         <div class="callout">
-          <p><strong>用户结论保留，并按后续修订缩小适用范围：</strong>Mine 结构错误仍拒绝当前谱面或难度，Debug/Release 均写可定位 Error；尾字段中其他 token 的语法由对应补丁负责，Mine 不因 <code>!y</code>、重复 <code>!m</code> 或 Soflan 内容本身拒绝。</p>
+          <p><strong>现行结论：</strong>私有标记语法或 Mine/Yellow 结构错误会拒绝当前谱面/难度，Debug/Release 均写可定位 Error；移除私有标记后的 Soflan 内容由对应补丁负责。</p>
         </div>
       </section>
 
@@ -1351,7 +1353,7 @@
           </thead>
           <tbody>
             <tr><td>构建</td><td>PASS</td><td>Debug/Release 均为 0 warning、0 error。</td></tr>
-            <tr><td>自动化</td><td>PASS</td><td>Contains 型 Mine、正则 Soflan、混合 <code>!m</code>/<code>!y</code>/<code>#groupFspeed</code> 排列、结果来源、结构错误定位、三段嵌套连接 Slide 全链、661 条全类型 Mine 谱，以及 Mine/Soflan 两端的 Release UTF-8 Error 日志。</td></tr>
+            <tr><td>自动化</td><td>PASS</td><td>严格私有尾解析、Soflan 剩余文本保留、Mine/Yellow 互斥、结果来源、结构错误定位、三段嵌套连接 Slide 全链、661 条全类型 Mine 谱，以及 Release UTF-8 Error 日志。</td></tr>
             <tr><td>视觉资源</td><td>PASS</td><td>Unity 2018.4.7f1 构建后重开并验证版本 TextAsset、Material 与 shader；嵌入资源的长度、UnityFS 头和 SHA-256 与源产物一致。</td></tr>
             <tr><td>MonoMod</td><td>PASS</td><td>按 Assets、Dp、Mine、Soflan 实际顺序离线合并；验证嵌入资源复制、内存加载、解析/Soflan、AutoPlay、SetResult、清理、资源缓存、EX 覆盖恢复、Slide Break 闪烁抑制及热点分配边界。</td></tr>
             <tr><td>部署</td><td>完成</td><td><code>Assembly-CSharp.NoteFeatureSupport.mm.dll</code> 已内置视觉资源，与 <code>Assembly-CSharp.SoflanSupport.mm.dll</code> 一并部署并核对 SHA-256；外置 <code>NoteFeatureSupport</code> 目录不再是运行时依赖。</td></tr>
@@ -1366,7 +1368,7 @@
       <section id="decisions">
         <h2>决策登记</h2>
         <ul class="decision-list">
-          <li><strong>Q001 核心语义</strong><span>已确认方案 A：反转最终普通判定，不实现独立碰撞检测。</span></li>
+          <li><strong>Q001 核心语义</strong><span>后续行为契约覆盖：不实现独立碰撞检测；内部自动完成映射 Critical，玩家完成映射 MISS。</span></li>
           <li><strong>Q002 成绩归属</strong><span>已确认方案 A：反转结果进入正式成绩、Combo、Life 与上传链。</span></li>
           <li><strong>Q003 计分权重</strong><span>已确认方案 A：沿用基础物件类型、理论分母和计分权重。</span></li>
           <li><strong>Q004 修饰优先级</strong><span>已确认方案 A：Mine 主导表现、基础类型负责判定窗口与计分。</span></li>
@@ -1374,13 +1376,13 @@
           <li><strong>Q006 Slide 头/轨迹</strong><span>已确认方案 A：两个 Mine 标记和结果槽完全独立。</span></li>
           <li><strong>Q007 连接 Slide</strong><span>已确认方案 A：整条连接链共享 Mine 本体并单次结算。</span></li>
           <li><strong>Q008 同头多 Slide</strong><span>已确认方案 A：各轨迹分支的 Mine 状态与结果独立。</span></li>
-          <li><strong>Q009 AutoPlay</strong><span>已确认方案 A：内建 AutoPlay 主动避开所有 Mine。</span></li>
-          <li><strong>Q010 真实输入</strong><span>已确认方案 A：AutoPlay/DJAuto 下的真实输入仍可触雷。</span></li>
+          <li><strong>Q009 AutoPlay</strong><span>后续行为契约覆盖：所有 Mine 始终运行局部原生 AutoPlay 通道，自动完成得到 Critical。</span></li>
+          <li><strong>Q010 真实输入</strong><span>实体输入和经输入层注入的 DJAuto 都走玩家通道，有效交互得到 MISS。</span></li>
           <li><strong>代码结论 Ghost</strong><span>Ghost 保存最终判定；所有 Ghost 路径必须绕过 Mine 再转换。</span></li>
           <li><strong>Q011 Track Skip</strong><span>已确认方案 A：显式跳过时剩余 Mine 强制失败。</span></li>
           <li><strong>代码结论收尾</strong><span>正常超时按 Q001；Quick Retry 不持久化；最终成绩生成路径绕过二次转换。</span></li>
-          <li><strong>Q012 MA2 语法</strong><span>后续修订：游戏端以大小写敏感的 <code>Contains(&quot;!m&quot;)</code> 宽松读取并只移除 Mine token，其他修饰由对应补丁独立解析。</span></li>
-          <li><strong>Q013 无效输入</strong><span>结构错误仍拒绝并写日志；重复 <code>!m</code>、<code>!y</code> 共存和混合排列不再属于 Mine 语法错误。</span></li>
+          <li><strong>Q012 MA2 语法</strong><span>现行实现覆盖：唯一最终字段中严格识别精确小写 <code>!m</code>/<code>!y</code>/<code>!yh</code>，剩余文本原样传递。</span></li>
+          <li><strong>Q013 无效输入</strong><span>结构错误、重复/未知私有标记、Mine/Yellow 共存和错误位置均拒绝并写日志。</span></li>
           <li><strong>Q014 旧读取器</strong><span>已确认方案 A：含 <code>!m</code> 的谱面要求 Mine-aware 读取器，旧读取器降级不属于受支持行为。</span></li>
           <li><strong>Q015 Each 关系</strong><span>已确认方案 A：Mine 不进入普通 Each/EachLine；剩余普通节点的关系必须双向修复。</span></li>
           <li><strong>Q016 Touch Group</strong><span>已确认方案 A：Mine Touch/TouchHold 不进入原生触点链，普通成员过滤后重建。</span></li>
@@ -1405,7 +1407,7 @@
         <h2>后续决策树</h2>
         <p>Q001-Q026 已闭合并冻结。后续不再扩展产品语义，按以下验收门执行：</p>
         <ol>
-          <li>已完成 BepInEx <code>MonoMod.Loader</code> 路径确认、Contains 型 Mine/正则 Soflan 混合修饰读取、运行时上下文、判定/反馈、视觉资源、多玩家隔离和生命周期清理。</li>
+          <li>已完成 BepInEx <code>MonoMod.Loader</code> 路径确认、严格私有尾解析与 Soflan 剩余文本传递、运行时上下文、判定/反馈、视觉资源、多玩家隔离和生命周期清理。</li>
           <li>已完成自动化、Debug/Release 构建、AssetBundle、四 patch 离线合并/IL 核查与目标部署。</li>
           <li>待用户执行实机全类型矩阵和性能对照，并保留日志、截图与测量结果。</li>
         </ol>
@@ -1417,14 +1419,14 @@
           <li><code>F:\MajdataView\docs\Mine功能与实现细节.md</code>：参考运行语义、类型覆盖、视觉与统计。</li>
           <li><code>F:\MajdataEdit\docs\Mine_Implementation_Audit.md</code>：参考编辑器链路与 MA2 <code>!m</code> 契约。</li>
           <li><code>D:\sdez_165\NoteJudge.cs</code>、<code>Manager\GameScoreList.cs</code>、<code>Monitor\*.cs</code>：目标游戏真实判定与结算路径。</li>
-          <li><code>D:\sdez165_mine_support\*.mm.cs</code>：当前候选 patch 和已有实现假设。</li>
+          <li><code>D:\sdez165_note_feature_support\*.mm.cs</code>：当前仓库 patch 与实现。</li>
         </ul>
       </section>
     </main>
   </div>
 
   <footer>
-    <p>活文档：每次用户答复后更新当前问题、决策登记、影响分析与最后更新时间；所有文本以 UTF-8 保存。</p>
+    <p>历史设计文档：保留 Q001-Q026 的原始决策过程；现行契约和功能索引见 <code>docs/README.md</code>。所有文本以 UTF-8 保存。</p>
   </footer>
 </body>
 </html>
