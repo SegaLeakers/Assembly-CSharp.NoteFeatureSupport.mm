@@ -31,7 +31,7 @@
       color: var(--ink);
       font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
       font-size: 16px;
-      line-height: 1.65;
+      line-height: 1.6;
       letter-spacing: 0;
     }
 
@@ -437,7 +437,7 @@
 <body>
   <header>
     <div class="masthead">
-      <p class="eyebrow">SDEZ 1.65 / Design Interview</p>
+      <p class="eyebrow">Target Game / Design Interview</p>
       <h1>Mine 机制设计访谈记录</h1>
       <p class="subtitle">用于收敛游戏内 Mine 物件的产品语义、数据契约、判定、计分、表现和兼容边界。代码可以回答的事实直接记录；只有必须由产品意图决定的分支才进入访谈。</p>
       <dl class="meta">
@@ -503,7 +503,7 @@
           <span class="status risk">实机回归由用户执行</span>
         </div>
         <h2>范围与现状</h2>
-        <p>目标是在 <code>D:\sdez_165</code> 对应的游戏程序集上，通过当前仓库的 MonoMod patch 实现 Mine。输入侧参考 MajdataEdit 和 MajSimaiX，运行语义与视觉侧参考 MajdataView，但最终行为必须适配游戏原生的 <code>NoteData</code>、Monitor 生命周期和 <code>GameScoreList</code>。</p>
+        <p>目标是在 <code>D:\yourGameSource</code> 对应的游戏程序集上，通过当前仓库的 MonoMod patch 实现 Mine。输入侧参考 MajdataEdit 和 MajSimaiX，运行语义与视觉侧参考 MajdataView，但最终行为必须适配游戏原生的 <code>NoteData</code>、Monitor 生命周期和 <code>GameScoreList</code>。</p>
         <div class="callout warning">
           <p><strong>验收边界。</strong> Q001-Q026 已全部转化为实现和离线验证项；代码、资源、部署与离线证据已经完成。用户明确要求助手不得自行启动游戏，因此 Q026 的实机矩阵和性能对照必须由用户运行并提供证据，当前不能标记为完整验收。</p>
         </div>
@@ -1416,10 +1416,10 @@
       <section id="sources">
         <h2>参考来源</h2>
         <ul>
-          <li><code>F:\MajdataView\docs\Mine功能与实现细节.md</code>：参考运行语义、类型覆盖、视觉与统计。</li>
-          <li><code>F:\MajdataEdit\docs\Mine_Implementation_Audit.md</code>：参考编辑器链路与 MA2 <code>!m</code> 契约。</li>
-          <li><code>D:\sdez_165\NoteJudge.cs</code>、<code>Manager\GameScoreList.cs</code>、<code>Monitor\*.cs</code>：目标游戏真实判定与结算路径。</li>
-          <li><code>D:\sdez165_note_feature_support\*.mm.cs</code>：当前仓库 patch 与实现。</li>
+          <li><code>MajdataView\docs\Mine功能与实现细节.md</code>：参考运行语义、类型覆盖、视觉与统计。</li>
+          <li><code>MajdataEdit\docs\Mine_Implementation_Audit.md</code>：参考编辑器链路与 MA2 <code>!m</code> 契约。</li>
+          <li><code>D:\yourGameSource\NoteJudge.cs</code>、<code>Manager\GameScoreList.cs</code>、<code>Monitor\*.cs</code>：目标游戏真实判定与结算路径。</li>
+          <li><code>*.mm.cs</code>：当前仓库 patch 与实现。</li>
         </ul>
       </section>
     </main>

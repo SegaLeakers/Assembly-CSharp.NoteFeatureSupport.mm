@@ -8,11 +8,11 @@
 
 - Windows PowerShell。
 - 可构建 `net472` 和 `net8.0` 项目的 .NET SDK，以及 .NET Framework 4.7.2 targeting pack。
-- 目标游戏程序集位于 `F:\SDEZ_165\Package\Sinmai_Data\Managed`。
-- BepInEx 的 MonoMod/Cecil 依赖位于 `F:\SDEZ_165\Package\BepInEx\core`。
+- 目标游戏程序集的公开示例位置为 `F:\yourGame\Package\Game_Data\Managed`。
+- BepInEx 的 MonoMod/Cecil 依赖的公开示例位置为 `F:\yourGame\Package\BepInEx\core`。
 - 仅在重建 Mine 视觉资源时需要 Unity `2018.4.7f1`，默认路径为 `C:\Program Files\Unity\Editor\Unity.exe`。
 
-主项目和 `net472` 工具当前使用绝对 `HintPath`，不是可移植构建。若目标目录不同，应先更新所有相关 `.csproj`，并对新目标程序集重新运行离线验证；不要只让编译器找到任意同名 DLL。
+所有项目从仓库根目录的 `Directory.Build.props` 读取 `GameRoot`、`GameManagedDir` 和 `BepInExCoreDir`。公开默认值使用 `F:\yourGame`；本机目录不同时，通过环境变量或 MSBuild `-p:` 参数覆盖，不要把真实路径写回受版本控制的文件。更换目标程序集后仍须重新运行离线验证，不能只让编译器找到任意同名 DLL。
 
 ## 构建 Patch
 
@@ -56,7 +56,7 @@ bin\Release\Assembly-CSharp.NoteFeatureSupport.mm.pdb
 
 ```powershell
 .\build\Build-MineVisualBundle.ps1 `
-  -UnityPath 'D:\Unity\2018.4.7f1\Editor\Unity.exe' `
+  -UnityPath 'C:\yourUnity\Editor\Unity.exe' `
   -OutputDirectory '.\dist\NoteFeatureSupport'
 ```
 
@@ -80,7 +80,7 @@ dotnet run --project .\tests\NoteFeatureSupport.CoreTests\NoteFeatureSupport.Cor
 该项目覆盖私有尾标记、Mine 结果策略和物件池容量命令。可选地把一张 MA2 作为第一个参数，额外确认其中存在预期的 `ArrowObjectPoolCapacity=2048`：
 
 ```powershell
-dotnet run --project .\tests\NoteFeatureSupport.CoreTests\NoteFeatureSupport.CoreTests.csproj -c Release -- 'F:\path\chart.ma2'
+dotnet run --project .\tests\NoteFeatureSupport.CoreTests\NoteFeatureSupport.CoreTests.csproj -c Release -- 'F:\yourGame\charts\chart.ma2'
 ```
 
 谱面结构测试：
@@ -89,7 +89,7 @@ dotnet run --project .\tests\NoteFeatureSupport.CoreTests\NoteFeatureSupport.Cor
 dotnet run --project .\tests\NoteFeatureSupport.ChartTests\NoteFeatureSupport.ChartTests.csproj -c Release
 ```
 
-覆盖 Mine/Yellow 记录位置、连接链、自然 EACH、旧 Yellow 兼容和 SHL 常量/同键约束。该项目引用目标 `Assembly-CSharp.dll`，必须使用兼容的 1.65 文件。
+覆盖 Mine/Yellow 记录位置、连接链、自然 EACH、旧 Yellow 兼容和 SHL 常量/同键约束。该项目引用目标 `Assembly-CSharp.dll`，必须使用与目标游戏兼容的文件。
 
 日志测试：
 
@@ -128,7 +128,7 @@ NoteFeatureSupport.OfflineValidator <target.dll> <output.dll> <patch1.mm.dll> [p
 
 ```powershell
 dotnet run --project .\tools\NoteFeatureSupport.OfflineValidator\NoteFeatureSupport.OfflineValidator.csproj -c Release -- `
-  'F:\SDEZ_165\Package\Sinmai_Data\Managed\Assembly-CSharp.dll' `
+  'F:\yourGame\Package\Game_Data\Managed\Assembly-CSharp.dll' `
   '.\artifacts\validation\Assembly-CSharp.NoteFeatureSupport.current.dll' `
   '.\bin\Release\Assembly-CSharp.NoteFeatureSupport.mm.dll'
 ```
@@ -157,10 +157,10 @@ bin\Release\Assembly-CSharp.NoteFeatureSupport.mm.pdb
 目标位置通常为：
 
 ```text
-F:\SDEZ_165\Package\BepInEx\monomod
+F:\yourGame\Package\BepInEx\monomod
 ```
 
-部署前应备份当前活动 DLL/PDB。替换后清除或移走 `BepInEx\DumpedAssemblies\sinmai` 中的旧合并缓存，使下次启动重新应用全部 patch。不要把备份 DLL 留在活动 `monomod` 根目录，也不需要单独复制 `notefeaturevisuals` 或 `SHL_1.svg`。
+部署前应备份当前活动 DLL/PDB。替换后清除或移走 `BepInEx\DumpedAssemblies\game` 中的旧合并缓存，使下次启动重新应用全部 patch。不要把备份 DLL 留在活动 `monomod` 根目录，也不需要单独复制 `notefeaturevisuals` 或 `SHL_1.svg`。
 
 本仓库的自动化流程不启动游戏。最终验收由用户在目标机执行，并保留日志、截图以及必要的性能数据。
 

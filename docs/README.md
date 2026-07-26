@@ -40,9 +40,9 @@ Mine、Force Yellow 和 SHL 共用 MA2 加载入口，但状态彼此独立。SH
 
 ## 兼容目标
 
-- 游戏目标：SDEZ 1.65 的 `Assembly-CSharp.dll`。
+- 游戏目标：目标游戏的 `Assembly-CSharp.dll`。
 - Patch 目标框架：`.NET Framework 4.7.2`。
-- MonoMod：目标 BepInEx 自带版本；项目当前参考路径为 `F:\SDEZ_165\Package\BepInEx\core`。
+- MonoMod：目标 BepInEx 自带版本；公开示例路径为 `F:\yourGame\Package\BepInEx\core`。
 - 视觉 AssetBundle：Unity `2018.4.7f1`、`StandaloneWindows64`。
 - 已知组合顺序：AssetsPatch、DpPatches、NoteFeatureSupport、SoflanSupport。
 

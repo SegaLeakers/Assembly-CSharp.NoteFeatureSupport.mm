@@ -10,7 +10,7 @@
   <ItemGroup>
     <Compile Include="..\..\PatchLog.mm.cs" Link="PatchLog.mm.cs" />
     <Reference Include="UnityEngine.CoreModule">
-      <HintPath>F:\SDEZ_165\Package\Sinmai_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
+      <HintPath>$(GameManagedDir)\UnityEngine.CoreModule.dll</HintPath>
     </Reference>
   </ItemGroup>
 </Project>

@@ -6,7 +6,7 @@
 
 ## 作用
 
-原版 1.65 为每个玩家的 `GameCtrl` 创建固定数量的 Note、Slide 箭头、Judge 和 Guide。高密度或超长连接 Slide 谱面可能同时占用超过原版容量。NoteFeatureSupport 允许在建池前提高 17 类物件的目标数量。
+目标游戏原版为每个玩家的 `GameCtrl` 创建固定数量的 Note、Slide 箭头、Judge 和 Guide。高密度或超长连接 Slide 谱面可能同时占用超过原版容量。NoteFeatureSupport 允许在建池前提高 17 类物件的目标数量。
 
 容量解析优先级为：
 

@@ -6,15 +6,15 @@
 
 ## 目标
 
-让 MajdataEdit 导出的 Force Yellow 在 165 游戏中复用完整 EACH 黄色外观，同时保持真实 `isEach`、EACH 分组、判定、得分、音效和 Soflan 行为不变。
+让 MajdataEdit 导出的 Force Yellow 在目标游戏中复用完整 EACH 黄色外观，同时保持真实 `isEach`、EACH 分组、判定、得分、音效和 Soflan 行为不变。
 
 当前支持普通/EX Tap、Hold、Star、TouchTap、TouchHold、Slide/Wifi 和 ConnectSlide。Break/EX Break 不支持 Yellow；`!yh` 仅支持非 Connect 的根 Slide/Wifi 正文。SHL 的普通/EX/Connect 变体沿用同一 Slide 类型路径，Break/BX SHL 仍受 Yellow/Break 互斥约束，详见 [SHL Slide 支持](SHL_Slide_Support.md)。
 
 目标环境：
 
-- 游戏程序集：`F:\SDEZ_165\Package\Sinmai_Data\Managed\Assembly-CSharp.dll`
-- 运行时 MonoMod：`F:\SDEZ_165\Package\BepInEx\core\MonoMod.dll`
-- 活动补丁目录：`F:\SDEZ_165\Package\BepInEx\monomod`
+- 游戏程序集：`F:\yourGame\Package\Game_Data\Managed\Assembly-CSharp.dll`
+- 运行时 MonoMod：`F:\yourGame\Package\BepInEx\core\MonoMod.dll`
+- 活动补丁目录：`F:\yourGame\Package\BepInEx\monomod`
 - 实际加载顺序：AssetsPatch、DpPatches、NoteFeatureSupport、SoflanSupport
 
 ## MA2 私有尾协议
@@ -97,9 +97,9 @@
 
 2026-07-26 已执行部署：
 
-- 备份目录：`F:\SDEZ_165\Package\BepInEx\backups\backup-NoteFeatureSupport-forceyellow-20260726-154324`，含替换前的活动 `Assembly-CSharp.NoteFeatureSupport.mm.dll`/`.pdb` 与 `DumpedAssemblies\sinmai` 全部旧缓存。
-- 活动补丁：`F:\SDEZ_165\Package\BepInEx\monomod\Assembly-CSharp.NoteFeatureSupport.mm.dll` 已替换为上述 Release 候选，部署后 SHA-256 与本文“Release 候选”记录逐字节一致（DLL `9FF80B4D...`，PDB `3BC9118B...`）。
-- `DumpedAssemblies\sinmai` 已清空，下次启动由 BepInEx 按 AssetsPatch、DpPatches、NoteFeatureSupport、SoflanSupport 顺序重新合并。
+- 备份目录：`F:\yourGame\Package\BepInEx\backups\backup-NoteFeatureSupport-forceyellow-<timestamp>`，含替换前的活动 `Assembly-CSharp.NoteFeatureSupport.mm.dll`/`.pdb` 与 `DumpedAssemblies\game` 全部旧缓存。
+- 活动补丁：`F:\yourGame\Package\BepInEx\monomod\Assembly-CSharp.NoteFeatureSupport.mm.dll` 已替换为上述 Release 候选，部署后 SHA-256 与本文“Release 候选”记录逐字节一致（DLL `9FF80B4D...`，PDB `3BC9118B...`）。
+- `DumpedAssemblies\game` 已清空，下次启动由 BepInEx 按 AssetsPatch、DpPatches、NoteFeatureSupport、SoflanSupport 顺序重新合并。
 - 助手不启动游戏。
 
 仍需用户实机确认：

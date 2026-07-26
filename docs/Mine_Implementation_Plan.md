@@ -6,12 +6,12 @@
 
 ## 目标与部署
 
-- 目标程序集：`F:\SDEZ_165\Package\Sinmai_Data\Managed\Assembly-CSharp.dll`
-- MonoMod：`F:\SDEZ_165\Package\BepInEx\core\MonoMod.dll`，程序集版本 `20.5.21.5`
-- Patch：`F:\SDEZ_165\Package\BepInEx\monomod\Assembly-CSharp.NoteFeatureSupport.mm.dll`
+- 目标程序集：`F:\yourGame\Package\Game_Data\Managed\Assembly-CSharp.dll`
+- MonoMod：`F:\yourGame\Package\BepInEx\core\MonoMod.dll`，程序集版本 `20.5.21.5`
+- Patch：`F:\yourGame\Package\BepInEx\monomod\Assembly-CSharp.NoteFeatureSupport.mm.dll`
 - 视觉资源：以 `NoteFeatureSupport.NoteFeatureVisuals` 嵌入 `Assembly-CSharp.NoteFeatureSupport.mm.dll`，MonoMod 合并后由 `Assembly-CSharp` 从内存加载；源产物为 `dist\NoteFeatureSupport\notefeaturevisuals`
 - 实际 patch 顺序：AssetsPatch、DpPatches、NoteFeatureSupport、SoflanSupport
-- 部署前旧 Mine DLL/PDB 已保存为 `.predeploy-20260724_015129` 后缀；线程上下文清理修订前的 DLL 另存为 `.pre-context-reset-20260724_020500`，视觉/生命周期最终版前另存为 `.pre-final-20260724_022107`。混合修饰读取改动前的 Mine 与 Soflan DLL/PDB 均另存为 `.pre-mixed-modifiers-20260724_031602`；内置资源版前的 Mine DLL/PDB 使用 `.pre-embedded-20260724_034824`，原外置资源目录保存为 `NoteFeatureSupport.pre-embedded-20260724_034824`。AutoPlay 行为修订前的活动 DLL/PDB 保存于 `backup-NoteFeatureSupport-autoplay-20260724-233307`，最终 Break Slide MISS 反馈修订前的候选版保存于 `backup-NoteFeatureSupport-autoplay-prefinal-20260724-233646`。这些备份都不位于活动 monomod 根目录，不会被 MonoMod.Loader 当成 patch 加载。
+- 部署和各次行为修订前的 DLL/PDB 使用 `.pre-*` 后缀或 `backup-NoteFeatureSupport-*` 目录保存。所有备份都不位于活动 monomod 根目录，不会被 MonoMod.Loader 当成 patch 加载。
 
 活动目录中 2026-07-26 已部署的 Release DLL SHA-256：
 
@@ -139,7 +139,7 @@
 - Release 构建：PASS，0 warning，0 error。
 - 四 patch 离线合并：PASS。使用目标 BepInEx MonoMod，按真实顺序合并 Assets/Dp/Mine/Soflan。
 - IL 校验：PASS。确认精确私有尾解析、Mine 净化期间的 NotesReader/Soflan hook、内嵌资源、玩家/自动双通道、局部 AutoJudge 不写 SpecialAP、SetResult/FinishPlay、Hold 玩家触发锁、Slide 最终区域来源与单调进度、Mine→Soflan helper 重连、生命周期清理、视觉恢复、SHL 注册及热点 NoteCheck 无 Action/Func 分配。
-- 2026-07-24 部署后合并输出当前保存在 `D:\sdez165_note_feature_support\artifacts\validation\Assembly-CSharp_all_patched_audio_deployed.dll`，SHA-256 `DF572AF5373C3B08E0AB5D7CA2C926A54FF58E4228082DCEB2FBA6F2E9409B34`。
+- 2026-07-24 部署后合并输出当前保存在 `artifacts\validation\Assembly-CSharp_all_patched_audio_deployed.dll`，SHA-256 `DF572AF5373C3B08E0AB5D7CA2C926A54FF58E4228082DCEB2FBA6F2E9409B34`。
 - 合并输出仍保留一个 Cecil 未清理的、未使用的 `MonoMod` AssemblyRef；没有 Mine 类型或方法引用 MonoMod。目标 BepInEx core 本身也提供对应程序集，验证器对此只记录说明，不虚报为“完全无引用”。
 
 全量测试谱由 `tools/NoteFeatureSupport.ChartGenerator` 使用目标 `MA2Record` 生成：
@@ -150,14 +150,14 @@
 
 ## 2026-07-24 实机问题 1 修正
 
-- 用户实机在进入 `music005001` 的 `GameProcess` 时，由游戏错误处理器捕获 `NullReferenceException`；顶层帧为 `Manager.NotesReader.loadMa2Main`，IL 偏移 `0x00000`。Windows 事件日志没有 `Sinmai.exe` 的原生 APPCRASH。
+- 用户实机在进入目标曲目的 `GameProcess` 时，由游戏错误处理器捕获 `NullReferenceException`；顶层帧为 `Manager.NotesReader.loadMa2Main`，IL 偏移 `0x00000`。Windows 事件日志没有目标游戏进程的原生 APPCRASH。
 - 根因是 `mineTailMap` 原先使用实例字段初始化器。目标 MonoMod `20.5.21.5` 会复制新增字段定义，但不会把初始化器 IL 注入 `NotesReader` 的既有构造函数；合并结果在空字段上直接调用 `Dictionary.Clear()`。
 - `mineTailMap` 已改为通过 `__MineGetTailMap()` 惰性创建并写回；`loadMa2Main` 和 `loadNote` 均先取得非空字典再使用。离线 IL 已确认入口顺序为 `call __MineGetTailMap`、保存局部变量、再 `callvirt Dictionary.Clear`。
 - 当前旧 MonoMod 不会串联 Mine 与 Soflan 对 `NoteData.clear` 的两个包装。为避免加载顺序覆盖，Mine 三个元数据字段改由每次成功创建 Note 后的 `__MineApplyTailInfo` 完整覆盖；普通 Note 明确写入 `false/0/空字符串`，Mine Note 写入本次记录数据。
 - OfflineValidator 已增加惰性初始化、禁止包装方法直接读取空字段，以及每次加载完整覆盖 Mine 元数据的合并后 IL 断言。
 - Debug/Release 构建均为 0 warning、0 error；CoreTests、ChartTests、LogTests 均 PASS。使用当前 BepInEx 自带 MonoMod，按真实 `Assets/Dp/Mine/Soflan` 顺序的部署后离线合并 PASS。
 - 部署 DLL SHA-256：`20C8CB3A9A09A24092A1CB786377AD92BE794432355CD22C0196375FCF2DDF30`；部署后合并输出 SHA-256：`D3B2250E2757BDB8B1135E64E9FFB46876563CCCC5F162BECE42C72E36D1741C`。
-- 旧 Mine DLL/PDB 与崩溃运行产生的 DumpedAssemblies 已保存到 `F:\SDEZ_165\Package\BepInEx\backups\backup-NoteFeatureSupport-problem1-20260724-131725`。活动 `DumpedAssemblies\sinmai` 中的旧 `Assembly-CSharp.dll` 和 `UnityEngine.CoreModule.dll` 已移出，确保用户下次启动时重新合并。
+- 旧 Mine DLL/PDB 与崩溃运行产生的 DumpedAssemblies 已保存到 `F:\yourGame\Package\BepInEx\backups\backup-NoteFeatureSupport-problem1-<timestamp>`。活动 `DumpedAssemblies\game` 中的旧 `Assembly-CSharp.dll` 和 `UnityEngine.CoreModule.dll` 已移出，确保用户下次启动时重新合并。
 - 按用户要求，助手没有启动游戏；问题 1 仍需用户实机进入任意谱面，确认不再出现 `loadMa2Main [0x00000]` 后才能标记为实机通过。
 
 ## 2026-07-24 Mine AutoPlay 行为修订
@@ -171,12 +171,12 @@
 - 音效边界增加硬约束：Tap/Break/Hold/Touch/TouchHold/Slide/Fan 的原生命中、头、Loop 和轨迹音效均由 Mine gate 拦截；`PlayMissSound` 只能从具有玩家来源证据的实时 MISS 路径进入。
 - Debug/Release 构建均为 0 warning、0 error；CoreTests、ChartTests、LogTests 和真实 Assets/Dp/Mine/Soflan 顺序 OfflineValidator 均 PASS。
 - 活动 Mine DLL SHA-256：`3E61DF62EB77137CAB35E6266661982127CA312A27D1D43670C7B44C9DDEDE79`；PDB SHA-256：`D9AF4C4EB7E0B56ED0AF0244F2DC092368D60A3C6BA1C2663D7405301FA24C3F`。
-- 行为修订前版本备份：`F:\SDEZ_165\Package\BepInEx\backups\backup-NoteFeatureSupport-autoplay-20260724-233307`；音效策略收紧前版本备份：`F:\SDEZ_165\Package\BepInEx\backups\backup-NoteFeatureSupport-pre-audio-policy-20260724-235639`；部署后四 patch 合并验证输出 SHA-256：`DF572AF5373C3B08E0AB5D7CA2C926A54FF58E4228082DCEB2FBA6F2E9409B34`。
+- 行为修订前版本备份：`F:\yourGame\Package\BepInEx\backups\backup-NoteFeatureSupport-autoplay-<timestamp>`；音效策略收紧前版本备份：`F:\yourGame\Package\BepInEx\backups\backup-NoteFeatureSupport-pre-audio-policy-<timestamp>`；部署后四 patch 合并验证输出 SHA-256：`DF572AF5373C3B08E0AB5D7CA2C926A54FF58E4228082DCEB2FBA6F2E9409B34`。
 - 按用户要求没有启动游戏；全物件、同帧竞争、Hold 中途交互、Slide/Fan 最后区域和反馈仍需用户实机验收。
 
 ## 未执行的实机验收
 
-用户明确要求助手不得自行启动游戏。`mai2.ini` 已恢复为测试前文件，当前值与备份的 SHA-256 均为 `D58119AFFAC1527F39F321EE38CE14E0268BBA632646FABD1DB8E7F138718F58`，且没有 `Sinmai`、`amdaemon` 或 `inject` 进程。因此以下项目保留为用户执行项：
+用户明确要求助手不得自行启动游戏。`mai2.ini` 已恢复为测试前文件，当前值与备份的 SHA-256 均为 `D58119AFFAC1527F39F321EE38CE14E0268BBA632646FABD1DB8E7F138718F58`，且没有目标游戏或注入相关进程。因此以下项目保留为用户执行项：
 
 - 普通谱面零回归与全物件 Mine 灰阶/纹理显示。
 - Mine 自动 Critical、实体输入/DJAuto 玩家 MISS、Hold 任意有效交互锁定 MISS，以及单次 MISS 视觉/声音。

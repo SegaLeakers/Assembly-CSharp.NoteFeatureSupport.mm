@@ -1,6 +1,6 @@
 # NoteFeatureSupport
 
-NoteFeatureSupport 是面向 SDEZ 1.65 的 `Assembly-CSharp` MonoMod 补丁，为游戏补充 Mine、Force Yellow、SHL Slide 和可配置物件池容量。
+NoteFeatureSupport 是面向目标游戏的 `Assembly-CSharp` MonoMod 补丁，为游戏补充 Mine、Force Yellow、SHL Slide 和可配置物件池容量。
 
 目标环境为 `.NET Framework 4.7.2`、BepInEx/MonoMod.Loader。Mine 视觉和 SHL 路径资源已经嵌入补丁 DLL，无需额外复制资源文件。
 
@@ -80,7 +80,7 @@ SHL 可以与 Mine、Force Yellow 和 Soflan 尾字段组合，但仍需满足�
 
 1. 构建或取得 `Assembly-CSharp.NoteFeatureSupport.mm.dll` 和对应 PDB。
 2. 将 DLL/PDB 放入游戏的 `BepInEx\monomod` 目录。
-3. 清理 `BepInEx\DumpedAssemblies\sinmai` 中的旧合并缓存。
+3. 清理 `BepInEx\DumpedAssemblies\game` 中的旧合并缓存。
 4. 启动游戏，让 MonoMod.Loader 重新生成合并程序集。
 
 本项目已按以下组合顺序进行离线验证：
@@ -160,7 +160,15 @@ bin\Release\Assembly-CSharp.NoteFeatureSupport.mm.dll
 bin\Release\Assembly-CSharp.NoteFeatureSupport.mm.pdb
 ```
 
-项目文件当前通过绝对 `HintPath` 引用 `F:\SDEZ_165\Package` 下的目标游戏和 BepInEx 依赖。目录不同或目标游戏版本不同时，需要先调整引用并重新验证。
+项目使用 [Directory.Build.props](Directory.Build.props) 中的通用路径变量，公开默认根目录为 `F:\yourGame`：
+
+| MSBuild 属性 | 默认值 |
+| --- | --- |
+| `GameRoot` | `F:\yourGame` |
+| `GameManagedDir` | `$(GameRoot)\Package\Game_Data\Managed` |
+| `BepInExCoreDir` | `$(GameRoot)\Package\BepInEx\core` |
+
+本机目录不同时，可通过环境变量或 `-p:GameRoot=...`、`-p:GameManagedDir=...`、`-p:BepInExCoreDir=...` 覆盖，不要把真实路径提交到仓库。目标游戏版本不同也需要重新执行离线验证。
 
 完整测试、AssetBundle 重建和 OfflineValidator 命令见 [构建、验证与部署](docs/Build_Test_Deployment.md)。
 

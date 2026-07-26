@@ -9,16 +9,16 @@
 
   <ItemGroup>
     <Reference Include="MonoMod">
-      <HintPath>F:\SDEZ_165\Package\BepInEx\core\MonoMod.dll</HintPath>
+      <HintPath>$(BepInExCoreDir)\MonoMod.dll</HintPath>
     </Reference>
     <Reference Include="MonoMod.Utils">
-      <HintPath>F:\SDEZ_165\Package\BepInEx\core\MonoMod.Utils.dll</HintPath>
+      <HintPath>$(BepInExCoreDir)\MonoMod.Utils.dll</HintPath>
     </Reference>
     <Reference Include="Mono.Cecil">
-      <HintPath>F:\SDEZ_165\Package\BepInEx\core\Mono.Cecil.dll</HintPath>
+      <HintPath>$(BepInExCoreDir)\Mono.Cecil.dll</HintPath>
     </Reference>
     <Reference Include="Mono.Cecil.Pdb">
-      <HintPath>F:\SDEZ_165\Package\BepInEx\core\Mono.Cecil.Pdb.dll</HintPath>
+      <HintPath>$(BepInExCoreDir)\Mono.Cecil.Pdb.dll</HintPath>
     </Reference>
   </ItemGroup>
 </Project>

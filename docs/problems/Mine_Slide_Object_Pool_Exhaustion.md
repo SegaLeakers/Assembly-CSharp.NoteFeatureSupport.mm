@@ -7,10 +7,10 @@
 - 严重程度：阻断游玩
 - 当前状态：已部署可配置的建池预扩容，并为问题谱配置普通箭头 2048；自动化解析/构建通过，用户实机复测待确认
 - 调查约束：未由开发侧自行启动游戏；崩溃复现与截图均来自用户实际游玩
-- 受影响谱面：`F:\SDEZ_165\Package\option\M401\music\music115001\115001_00.ma2`
+- 受影响谱面：`F:\yourGame\Package\option\yourOption\music\yourMusic\chart.ma2`
 - 事故时谱面 SHA-256：`CE13665FCC1C097339F25DCCD3CEBC67980323ED72EF24526AFDFDC5DC5AAAA4`
 - 当前谱面 SHA-256：`B1A567BD32F078108352A8E9068800A20C70BAD7931FD05081E03F031DC0559D`
-- 崩溃日志：`F:\SDEZ_165\Package\Errorlog\20260724132743.log`
+- 崩溃日志：`F:\yourGame\Package\Errorlog\error.log`
 
 ## 已实施的缓解
 
@@ -45,7 +45,7 @@ at Monitor.Game.GameCtrl.UpdateNotes ()
 
 ## 事故时实际生效的物件池
 
-以下数量按事故发生后生成的 `F:\SDEZ_165\Package\BepInEx\DumpedAssemblies\sinmai\Assembly-CSharp.dll` 核对。它们是原版下限，不代表当前配置后的实际池大小。每个玩家侧的 `GameCtrl` 独立持有一套池；双人模式会创建两套，但不能跨玩家借用。
+以下数量按事故发生后生成的 `F:\yourGame\Package\BepInEx\DumpedAssemblies\game\Assembly-CSharp.dll` 核对。它们是原版下限，不代表当前配置后的实际池大小。每个玩家侧的 `GameCtrl` 独立持有一套池；双人模式会创建两套，但不能跨玩家借用。
 
 | 物件池 | 当前大小 | 共享范围 |
 | --- | ---: | --- |
@@ -71,10 +71,10 @@ at Monitor.Game.GameCtrl.UpdateNotes ()
 
 原版相关位置：
 
-- `D:\sdez_165\Monitor\Game\GameCtrl.cs:1037`：各列表初始化容量
-- `D:\sdez_165\Monitor\Game\GameCtrl.cs:1087`：实际物件实例化
-- `D:\sdez_165\Monitor\Game\GameCtrl.cs:1179`：普通箭头 640 个
-- `D:\sdez_165\Monitor\Game\GameCtrl.cs:1185`：Break 箭头 640 个
+- `D:\yourGameSource\Monitor\Game\GameCtrl.cs:1037`：各列表初始化容量
+- `D:\yourGameSource\Monitor\Game\GameCtrl.cs:1087`：实际物件实例化
+- `D:\yourGameSource\Monitor\Game\GameCtrl.cs:1179`：普通箭头 640 个
+- `D:\yourGameSource\Monitor\Game\GameCtrl.cs:1185`：Break 箭头 640 个
 
 ## 崩溃现场的资源需求
 
@@ -184,7 +184,7 @@ for (int i = 0; i < _dispLaneNum; i++)
 `Assembly-CSharp.DpPatches.mm.dll` 包含：
 
 ```text
-MaimaiDpPatches.Patches.SlideRootNumFix.GameCtrlEx
+ExternalDpPatches.Patches.SlideRootNumFix.GameCtrlEx
 ```
 
 其预期行为是：

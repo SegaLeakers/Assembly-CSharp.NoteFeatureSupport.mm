@@ -27,19 +27,19 @@
 
 原版 `TAP` 记录只包含记录类型、bar、grid 和位置，没有黄色或 Each 参数：
 
-- `D:\sdez_165\Manager\Ma2fileRecordID.cs:217`
+- `D:\yourGameSource\Manager\Ma2fileRecordID.cs:217`
 
 `NoteData.isEach` 在新建和清理时默认为 `false`：
 
-- `D:\sdez_165\Manager\NoteData.cs:49`
-- `D:\sdez_165\Manager\NoteData.cs:99`
+- `D:\yourGameSource\Manager\NoteData.cs:49`
+- `D:\yourGameSource\Manager\NoteData.cs:99`
 
 ### Each 是加载后自动推导的
 
 MA2 加载完成后，`NotesReader.calcEach()` 遍历同一 grid 的物件，并根据物件类型组合设置 `isEach = true`：
 
-- `D:\sdez_165\Manager\NotesReader.cs:780`
-- `D:\sdez_165\Manager\NotesReader.cs:1549`
+- `D:\yourGameSource\Manager\NotesReader.cs:780`
+- `D:\yourGameSource\Manager\NotesReader.cs:1549`
 
 主要规则如下：
 
@@ -54,7 +54,7 @@ MA2 加载完成后，`NotesReader.calcEach()` 遍历同一 grid 的物件，并
 
 普通 Tap 和 EX Tap 都由 `TapNote` 处理：
 
-- `D:\sdez_165\Monitor\Game\GameCtrl.cs:1351`
+- `D:\yourGameSource\Monitor\Game\GameCtrl.cs:1351`
 
 初始化时，`NoteBase.Initialize()` 最终调用：
 
@@ -64,11 +64,11 @@ SetEach(note.isEach);
 
 位置：
 
-- `D:\sdez_165\Monitor\NoteBase.cs:253`
+- `D:\yourGameSource\Monitor\NoteBase.cs:253`
 
 `TapNote.SetEach()` 根据该参数切换显示资源：
 
-- `D:\sdez_165\Monitor\TapNote.cs:10`
+- `D:\yourGameSource\Monitor\TapNote.cs:10`
 
 | 显示部分 | 非 Each | Each |
 | --- | --- | --- |
@@ -95,7 +95,7 @@ _exTap[i] = Resources.Load<Sprite>("Process/Game/Sprites/Tap/Tap_Ex_" + text);
 
 位置：
 
-- `D:\sdez_165\Process\GameNoteImageContainer.cs:343`
+- `D:\yourGameSource\Process\GameNoteImageContainer.cs:343`
 
 资源范围为 `Tap_Each_00` 至 `Tap_Each_04`，覆盖 Default、Legacy、Bear、Bar 和 Any 五种 Tap Design。因此，将普通 Tap 主体显示为黄色不需要制作新资源。
 
@@ -123,8 +123,8 @@ Tap 的 `EachFlag` 在设置后也没有参与 Tap 判定路径。因此，只�
 
 需要注意的是，这不等于可以安全地修改 `note.isEach`。`note.isEach` 在显示前还会参与 Each 数据关系和 Guide 初始化：
 
-- `GuideObj.Initialize(GetEachAngle(note), note.indexEach)`：`D:\sdez_165\Monitor\NoteBase.cs:237`
-- `eachChild/indexEach` 构造：`D:\sdez_165\Manager\NotesReader.cs:797`
+- `GuideObj.Initialize(GetEachAngle(note), note.indexEach)`：`D:\yourGameSource\Monitor\NoteBase.cs:237`
+- `eachChild/indexEach` 构造：`D:\yourGameSource\Manager\NotesReader.cs:797`
 
 若伪造 `isEach`，即使 Tap 判定本身不变，也可能产生黄色 Guide、错误的 Each 范围或与其他物件状态不一致。
 
