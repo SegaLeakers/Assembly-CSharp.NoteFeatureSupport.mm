@@ -18,8 +18,14 @@ internal static class Program
             TestConnectedSlideOwnership();
             TestYellowSlideSemantics();
             TestShlCommandContract();
+            TestSlideTopologySimulator();
             if (args.Length == 1)
                 TestChartFile(args[0]);
+            else if (args.Length == 3 && args[0] == "--compare-slide-topology")
+                CompareSlideTopology(args[1], args[2]);
+            else if (args.Length != 0)
+                throw new ArgumentException(
+                    "Usage: [chart.ma2] or --compare-slide-topology <old.ma2> <new.ma2>");
             System.Console.WriteLine("NoteFeatureSupport.ChartTests: PASS");
             return 0;
         }
@@ -29,6 +35,51 @@ internal static class Program
             System.Console.Error.WriteLine(exception);
             return 1;
         }
+    }
+
+    private static void TestSlideTopologySimulator()
+    {
+        const string header =
+            "RESOLUTION\t384\n" +
+            "BPM\t0\t0\t120\n";
+        var unsafeReport = Ma2SlideTopologySimulator.AnalyzeContent(
+            header +
+            "NMSI_\t0\t0\t0\t0\t96\t2\n" +
+            "NMSI_\t0\t96\t2\t0\t96\t4\n" +
+            "T_REC_SLD\t2\n");
+        Require(unsafeReport.RootCaptureCount == 1,
+            "topology simulator did not detect an ordinary root capture");
+        Require(!unsafeReport.IsTopologySafe,
+            "topology simulator marked a captured root as safe");
+
+        var safeReport = Ma2SlideTopologySimulator.AnalyzeContent(
+            header +
+            "NMSI_\t0\t0\t0\t0\t95\t2\n" +
+            "NMSI_\t0\t96\t2\t0\t96\t4\n" +
+            "T_REC_SLD\t2\n");
+        Require(safeReport.RootCaptureCount == 0,
+            "topology simulator reported a root capture after one-Grid separation");
+        Require(safeReport.IsTopologySafe,
+            "topology simulator rejected a separated Slide pair");
+    }
+
+    private static void CompareSlideTopology(string oldPath, string newPath)
+    {
+        var oldReport = Ma2SlideTopologySimulator.AnalyzeFile(oldPath);
+        var newReport = Ma2SlideTopologySimulator.AnalyzeFile(newPath);
+        System.Console.WriteLine("OLD_TOPOLOGY " + oldReport);
+        System.Console.WriteLine("NEW_TOPOLOGY " + newReport);
+
+        Require(oldReport.RootCaptureCount > 0,
+            "comparison baseline did not reproduce an ordinary root capture");
+        Require(oldReport.SlideBranchCount == newReport.SlideBranchCount,
+            "adaptive conversion changed the number of Slide branches");
+        Require(newReport.Resolution == 192000,
+            "adaptive real-chart output did not use resolution 192000");
+        Require(newReport.IsTopologySafe,
+            "adaptive real-chart output still contains unsafe Slide topology: " + newReport);
+        Require(newReport.DeclaredSlideBranchCount == newReport.SlideBranchCount,
+            "adaptive real-chart Slide totals do not match emitted roots");
     }
 
     private static void TestChartFile(string path)
