@@ -126,6 +126,13 @@ namespace Manager
 
         private extern bool orig_loadMa2Main(string fileName, MA2RecordList records, LoadType loadType);
 
+        private void __NoteFeatureRollbackChartLoad()
+        {
+            // 将所有 NoteFeature 拒谱路径收敛到一个组合点，供其它 loadMa2Main patch 同步回滚状态。
+            MineRuntime.ClearTransientState();
+            init(_playerID);
+        }
+
         private bool loadMa2Main(string fileName, MA2RecordList records, LoadType loadType)
         {
             var tailMap = __NoteModifierGetTailMap();
@@ -138,8 +145,7 @@ namespace Manager
                 if (!ShlChartLoader.TryValidate(fileName, records, out shlError))
                 {
                     PatchLog.Error(shlError.ToString());
-                    MineRuntime.ClearTransientState();
-                    init(_playerID);
+                    __NoteFeatureRollbackChartLoad();
                     return false;
                 }
 
@@ -153,8 +159,7 @@ namespace Manager
                         out chartError))
                 {
                     PatchLog.Error(chartError.ToString());
-                    MineRuntime.ClearTransientState();
-                    init(_playerID);
+                    __NoteFeatureRollbackChartLoad();
                     return false;
                 }
 
@@ -164,8 +169,7 @@ namespace Manager
                     PatchLog.ErrorOnce(
                         "mine-visual-unavailable",
                         $"[Mine] chart rejected: path={fileName}, record=0, type=RESOURCE, tail=<none>, reason={resourceError}");
-                    MineRuntime.ClearTransientState();
-                    init(_playerID);
+                    __NoteFeatureRollbackChartLoad();
                     return false;
                 }
             }
@@ -182,8 +186,7 @@ namespace Manager
                 if (!MineChartLoader.TryNormalizeSlideChains(fileName, GetNoteList(), out slideError))
                 {
                     PatchLog.Error(slideError.ToString());
-                    MineRuntime.ClearTransientState();
-                    init(_playerID);
+                    __NoteFeatureRollbackChartLoad();
                     return false;
                 }
             }
@@ -199,8 +202,7 @@ namespace Manager
                         out yellowError))
                 {
                     PatchLog.Error(yellowError.ToString());
-                    MineRuntime.ClearTransientState();
-                    init(_playerID);
+                    __NoteFeatureRollbackChartLoad();
                     return false;
                 }
 

@@ -132,7 +132,16 @@ internal static class Program
         Require(AnyMethodCalls(notesReader, "calcEach", null, "orig_calcEach"), "calcEach wrapper does not call the original Each builder");
         Require(AnyMethodCalls(notesReader, "loadNote", null, "set_Item"), "loadNote does not sanitize the MA2 tail before original parsing");
         Require(AllMethods(notesReader).Any(method => Calls(method, null, "__SoflanLoadNote")), "Soflan loadNote hook is missing from the Mine patch chain");
-        Require(AllMethods(notesReader).Any(method => Calls(method, null, "__SoflanClearAll")), "Soflan loadMa2Main clear hook is missing");
+        Require(AllMethods(notesReader).Any(method => Calls(method, null, "__SoflanClearPlayer")), "Soflan loadMa2Main clear hook is missing");
+        var effectiveLoadMa2Main = notesReader.Methods.Single(method => method.Name == "loadMa2Main");
+        var rollbackChartLoad = notesReader.Methods.SingleOrDefault(method =>
+            method.Name == "__NoteFeatureRollbackChartLoad" && method.Parameters.Count == 0);
+        Require(rollbackChartLoad != null
+                && CountCalls(effectiveLoadMa2Main, null, "__NoteFeatureRollbackChartLoad") == 5
+                && CountCalls(effectiveLoadMa2Main, null, "init") == 0
+                && CountCalls(rollbackChartLoad, null, "init") == 1
+                && CountCalls(rollbackChartLoad, null, "__SoflanResetPlayer") == 1,
+            "NoteFeature rejection paths do not share the Soflan-aware rollback seam");
         Require(AllMethods(notesReader).Any(method => Calls(method, null, "__SoflanLoadComposition")), "Soflan composition hook is missing");
 
         var soflanMarkerParser = RequireType(module, "SoflanSupport.SoflanMarkerParser");
@@ -578,10 +587,15 @@ internal static class Program
 
     private static bool Calls(MethodDefinition method, string declaringTypeName, string calledName)
     {
-        if (method?.Body == null)
-            return false;
+        return CountCalls(method, declaringTypeName, calledName) > 0;
+    }
 
-        return method.Body.Instructions.Any(instruction =>
+    private static int CountCalls(MethodDefinition method, string declaringTypeName, string calledName)
+    {
+        if (method?.Body == null)
+            return 0;
+
+        return method.Body.Instructions.Count(instruction =>
         {
             if (instruction.OpCode != OpCodes.Call && instruction.OpCode != OpCodes.Callvirt)
                 return false;
