@@ -52,9 +52,10 @@ namespace NoteFeatureSupport
             ObjectPoolCapacityParseResult result;
             try
             {
-                if (!string.IsNullOrEmpty(chartPath) && File.Exists(chartPath))
+                if (!string.IsNullOrEmpty(chartPath)
+                    && LCPackage.Manager.FileExist(chartPath, SearchOption.TopDirectoryOnly))
                 {
-                    using (var reader = new StreamReader(chartPath))
+                    using (var reader = LCPackage.Manager.OpenText(chartPath))
                         result = ObjectPoolCapacityCommandParser.Parse(reader);
                 }
                 else

@@ -256,7 +256,10 @@ internal static class Program
 
     private static void TestObjectPoolCapacityChart(string path)
     {
-        var parsed = ObjectPoolCapacityCommandParser.Parse(File.ReadAllText(path));
+        string chartText;
+        using (var reader = LCPackage.Manager.OpenText(path))
+            chartText = reader.ReadToEnd();
+        var parsed = ObjectPoolCapacityCommandParser.Parse(chartText);
         int capacity;
         Require(parsed.Commands.TryGetValue(ObjectPoolCapacityKeys.Arrow, out capacity) && capacity == 2048,
             "problem chart did not contain ArrowObjectPoolCapacity=2048");

@@ -642,7 +642,7 @@ internal static class Program
 
     private static void AddDependencyDir(MonoModder modder, string directory)
     {
-        if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
+        if (string.IsNullOrEmpty(directory) || !LCPackage.Manager.DirectoryExist(directory))
             return;
 
         var fullPath = Path.GetFullPath(directory);
@@ -664,12 +664,12 @@ internal static class Program
         if (string.IsNullOrEmpty(directory))
             return;
 
-        var parent = Directory.GetParent(Path.GetFullPath(directory));
-        if (parent == null)
+        var parent = Path.GetDirectoryName(Path.GetFullPath(directory));
+        if (string.IsNullOrEmpty(parent))
             return;
 
-        var core = Path.Combine(parent.FullName, "core");
-        if (Directory.Exists(core))
+        var core = Path.Combine(parent, "core");
+        if (LCPackage.Manager.DirectoryExist(core))
             AddDependencyDir(modder, core);
     }
 

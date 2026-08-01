@@ -84,7 +84,7 @@ internal static class Program
 
     private static void TestChartFile(string path)
     {
-        var lines = File.ReadAllLines(path, Encoding.UTF8);
+        var lines = ReadAllLines(path);
         var records = new List<MA2Record>();
         var expectedMineCount = 0;
         for (var i = 0; i < lines.Length; i++)
@@ -133,6 +133,18 @@ internal static class Program
                     $"Mine record was not mapped: type={record.getType().getEnumName()}, bar={record.getBar()}, grid={record.getGrid()}, pos={record.getPos()}");
             }
         }
+    }
+
+    private static string[] ReadAllLines(string path)
+    {
+        var lines = new List<string>();
+        using (var reader = LCPackage.Manager.OpenText(path))
+        {
+            string line;
+            while ((line = reader.ReadLine()) != null)
+                lines.Add(line);
+        }
+        return lines.ToArray();
     }
 
     private static void TestValidRecords()

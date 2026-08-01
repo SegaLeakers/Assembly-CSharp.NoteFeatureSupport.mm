@@ -11,5 +11,9 @@
     <Compile Include="..\..\MineTailParser.cs" Link="MineTailParser.cs" />
     <Compile Include="..\..\MinePolicyCore.cs" Link="MinePolicyCore.cs" />
     <Compile Include="..\..\ObjectPoolCapacityCommands.cs" Link="ObjectPoolCapacityCommands.cs" />
+    <Reference Include="LCPackage">
+      <HintPath>..\..\Dependencies\LCPackage.dll</HintPath>
+    </Reference>
+    <None Include="..\..\Dependencies\LCPackage_NT.dll" Link="LCPackage_NT.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

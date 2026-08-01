@@ -10,7 +10,14 @@
   <ItemGroup>
     <Compile Include="..\..\PatchLog.mm.cs" Link="PatchLog.mm.cs" />
     <Reference Include="UnityEngine.CoreModule">
-      <HintPath>F:\SDEZ_165\Package\Sinmai_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
+      <HintPath>..\..\Dependencies\UnityEngine.CoreModule.dll</HintPath>
     </Reference>
+    <Reference Include="LCPackage">
+      <HintPath>..\..\Dependencies\LCPackage.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\Dependencies\LCPackage_NT.dll" Link="LCPackage_NT.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

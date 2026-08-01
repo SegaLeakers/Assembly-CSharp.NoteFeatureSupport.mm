@@ -17,7 +17,7 @@ namespace NoteFeatureSupport
         internal static bool Exists(string dataPath)
         {
             if (!IsShlPath(dataPath))
-                return File.Exists(dataPath);
+                return LCPackage.Manager.FileExist(dataPath, SearchOption.TopDirectoryOnly);
 
             string error;
             return EnsureAvailable(out error);
@@ -27,7 +27,8 @@ namespace NoteFeatureSupport
         {
             if (!IsShlPath(dataPath))
             {
-                document.Load(dataPath);
+                using (var stream = LCPackage.Manager.OpenRead(dataPath))
+                    document.Load(stream);
                 return;
             }
 

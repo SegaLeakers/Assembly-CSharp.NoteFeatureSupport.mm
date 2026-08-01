@@ -7,7 +7,7 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <!-- 输出目录仅保留 patch .mm.dll 及其 PDB，不复制游戏或 MonoMod 依赖。 -->
+    <!-- 游戏和 MonoMod 引用不复制；LCPackage 是用户指定的随补丁部署依赖。 -->
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <!-- .mm.dll 由 MonoMod/Cecil 读取并合并；AMD64 目标程序集只是编译期元数据引用。 -->
     <ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>None</ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>
@@ -17,7 +17,9 @@
 
   <ItemGroup>
     <!-- 测试、离线验证器和 Unity bundle 构建脚本是独立工程，不应注入游戏 patch。 -->
-    <Compile Remove="tests\**;tools\**;assets\**;build\**" />
+    <Compile Remove="tests\**;tools\**;assets\**;build\**;Dependencies\**" />
+    <None Remove="tests\**;tools\**;assets\**;build\**;Dependencies\**" />
+    <ProjectReference Remove="tests\**;tools\**;assets\**;build\**;Dependencies\**" />
 
     <!-- MonoMod 会把该嵌入资源复制到最终 Assembly-CSharp；运行时直接从内存加载。 -->
     <EmbeddedResource Include="dist\NoteFeatureSupport\notefeaturevisuals" LogicalName="NoteFeatureSupport.NoteFeatureVisuals" />
@@ -25,36 +27,44 @@
 
     <!-- 游戏目标程序集：只用于编译期类型解析，运行时由 BepInEx/MonoMod.Loader patch 原程序集。 -->
     <Reference Include="Assembly-CSharp">
-      <HintPath>F:\SDEZ_165\Package\Sinmai_Data\Managed\Assembly-CSharp.dll</HintPath>
+      <HintPath>Dependencies\Assembly-CSharp.dll</HintPath>
       <Private>false</Private>
     </Reference>
 
     <!-- 基础 Unity 类型。后续 patch 若使用其他 Unity 模块，应按需增加引用。 -->
     <Reference Include="UnityEngine">
-      <HintPath>F:\SDEZ_165\Package\Sinmai_Data\Managed\UnityEngine.dll</HintPath>
+      <HintPath>Dependencies\UnityEngine.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine.CoreModule">
-      <HintPath>F:\SDEZ_165\Package\Sinmai_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
+      <HintPath>Dependencies\UnityEngine.CoreModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine.AssetBundleModule">
-      <HintPath>F:\SDEZ_165\Package\Sinmai_Data\Managed\UnityEngine.AssetBundleModule.dll</HintPath>
+      <HintPath>Dependencies\UnityEngine.AssetBundleModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
 
     <!-- 使用游戏 BepInEx 自带的 MonoMod，确保 patch 属性与运行时加载器版本一致。 -->
     <Reference Include="MonoMod">
-      <HintPath>F:\SDEZ_165\Package\BepInEx\core\MonoMod.dll</HintPath>
+      <HintPath>Dependencies\MonoMod.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="MonoMod.Utils">
-      <HintPath>F:\SDEZ_165\Package\BepInEx\core\MonoMod.Utils.dll</HintPath>
+      <HintPath>Dependencies\MonoMod.Utils.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Mono.Cecil">
-      <HintPath>F:\SDEZ_165\Package\BepInEx\core\Mono.Cecil.dll</HintPath>
+      <HintPath>Dependencies\Mono.Cecil.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="LCPackage">
+      <HintPath>Dependencies\LCPackage.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Dependencies\LCPackage_NT.dll" CopyToOutputDirectory="PreserveNewest" TargetPath="LCPackage_NT.dll" />
   </ItemGroup>
 </Project>

@@ -19,7 +19,7 @@ internal static class Program
         {
             var input = Path.GetFullPath(args[0]);
             var output = Path.GetFullPath(args[1]);
-            var lines = File.ReadAllLines(input, Encoding.UTF8);
+            var lines = ReadAllLines(input);
             var counts = new SortedDictionary<string, int>(StringComparer.Ordinal);
             var mineCount = 0;
 
@@ -79,5 +79,17 @@ internal static class Program
             System.Console.Error.WriteLine(exception);
             return 2;
         }
+    }
+
+    private static string[] ReadAllLines(string path)
+    {
+        var lines = new List<string>();
+        using (var reader = LCPackage.Manager.OpenText(path))
+        {
+            string line;
+            while ((line = reader.ReadLine()) != null)
+                lines.Add(line);
+        }
+        return lines.ToArray();
     }
 }

@@ -53,7 +53,8 @@ internal static class Ma2SlideTopologySimulator
 
     public static Ma2SlideTopologyReport AnalyzeFile(string path)
     {
-        return AnalyzeContent(File.ReadAllText(path, Encoding.UTF8));
+        using (var reader = LCPackage.Manager.OpenText(path))
+            return AnalyzeContent(reader.ReadToEnd());
     }
 
     public static Ma2SlideTopologyReport AnalyzeContent(string content)

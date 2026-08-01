@@ -158,20 +158,16 @@ Release 输出位于：
 ```text
 bin\Release\Assembly-CSharp.NoteFeatureSupport.mm.dll
 bin\Release\Assembly-CSharp.NoteFeatureSupport.mm.pdb
+bin\Release\LCPackage.dll
+bin\Release\LCPackage_NT.dll
 ```
 
-项目文件通过 `HintPath` 引用本机的目标游戏和 BepInEx 依赖。公开文档统一以 `F:\yourGame` 表示游戏根目录；本机目录不同时，需要调整相关 `.csproj` 中的引用路径。目标游戏版本不同也需要重新执行离线验证。
+项目文件通过相对 `HintPath` 引用 `Dependencies` 中与 SoflanSupport 相同的目标游戏、BepInEx 和 LCPackage 依赖。目标游戏版本变化时应同步更新这些 DLL，并重新执行离线验证。
 
 完整测试、AssetBundle 重建和 OfflineValidator 命令见 [构建、验证与部署](docs/Build_Test_Deployment.md)。
 
 ## 日志
 
-运行时诊断写入：
-
-```text
-dpNoteFeatureSupport.log
-```
-
-日志使用 UTF-8 without BOM。谱面私有标记、Mine 资源、SHL 注册或容量命令错误在 Release 构建中也会记录。
+运行时诊断转发到 `LCPackage.Log` 和 Unity 日志，不再直接创建 `dpNoteFeatureSupport.log`。谱面私有标记、Mine 资源、SHL 注册或容量命令错误在 Release 构建中也会记录。
 
 更多实现和历史记录见 [docs 文档总览](docs/README.md)。
